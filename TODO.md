@@ -6,15 +6,15 @@
 
 ## 1 Etapas: Kritinių klaidų taisymas ir finansinis saugumas
 
-- [ ] **1.1. Finansinių skaičiavimų suvienodinimas (ROUND_CEILING)**
-  - [ ] Faile `skaps/views/customer_or_group_data_views.py` pakeisti `round()` į `Decimal.quantize(Decimal("0.01"), rounding=ROUND_CEILING)`.
-  - [ ] Patikrinti, kad visur kainų dalijimas iš klientų skaičiaus naudotų `Decimal` ir nekiltų tipų nesuderinamumo klaidų.
-- [ ] **1.2. Mokėjimų balanso vientisumo užtikrinimas**
-  - [ ] Perkelti `Payments` balanso atnaujinimo logiką į modelio `save()` ir `delete()` metodus (arba servisą), kad trinant mokėjimą balansas automatiškai grįžtų į ankstesnę būseną.
-- [ ] **1.3. Sąskaitos istorinio balanso fiksavimas**
-  - [ ] Faile `skaps/services.py` (`process_order_creation`) užpildyti `order.balance` realia balanso reikšme prieš pridedant naują sąskaitos sumą (vietoje `balance=None`).
+- [x] **1.1. Finansinių skaičiavimų suvienodinimas (ROUND_CEILING)**
+  - [x] Faile `skaps/views/customer_or_group_data_views.py` pakeisti `round()` į `Decimal.quantize(Decimal("0.01"), rounding=ROUND_CEILING)`.
+  - [x] Patikrinti, kad visur kainų dalijimas iš klientų skaičiaus naudotų `Decimal` ir nekiltų tipų nesuderinamumo klaidų.
+- [x] **1.2. Mokėjimų balanso vientisumo užtikrinimas**
+  - [x] Perkelti `Payments` balanso atnaujinimo logiką į modelio `save()` ir `delete()` metodus (arba servisą), kad trinant mokėjimą balansas automatiškai grįžtų į ankstesnę būseną.
+- [x] **1.3. Sąskaitos istorinio balanso fiksavimas**
+  - [x] Faile `skaps/services.py` (`process_order_creation`) užpildyti `order.balance` realia balanso reikšme prieš pridedant naują sąskaitos sumą (vietoje `balance=None`).
 - [ ] **1.4. Numatytosios Bootstrap temos atnaujinimas**
-  - [ ] Faile `base.html` pakeisti numatytąją Bootswatch temą iš `cerulean` į `flatly`.
+  - [ ] Faile `base.html` pakeisti numatytąją Bootswatch temą iš `cerulean` į `Spacelab`.
 
 ---
 

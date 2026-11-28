@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 from django.shortcuts import render, redirect, get_object_or_404
 from skaps.models import Customer, CustomerData, Prices, Period, CustomersGroupData
 from skaps.utils.decorators import get_owned_group_or_404, permission
@@ -39,17 +39,21 @@ def _handle_single_customer_or_group_post(request, group, period, prices, old_kw
     additional = prices.price_additional
 
     if customer:
-        count = group.customers.count() or 1
-        service_price /= count
-        additional /= count
+        count = Decimal(str(group.customers.count() or 1))
+        service_price = Decimal(str(service_price)) / count
+        additional = Decimal(str(additional)) / count
 
     total_kwh_price = Decimal(diff) * prices.kwh_price
     total_price = total_kwh_price + service_price + additional
 
     preview_data = {
-        "old_kwh": old_kwh, "new_kwh": new_kwh, "diff": diff,
-        "service_price": round(service_price, 2), "additional": round(additional, 2),
-        "total_kwh_price": round(total_kwh_price, 2), "total_price": round(total_price, 2),
+        "old_kwh": old_kwh,
+        "new_kwh": new_kwh,
+        "diff": diff,
+        "service_price": Decimal(str(service_price)).quantize(Decimal("0.01"), rounding=ROUND_CEILING),
+        "additional": Decimal(str(additional)).quantize(Decimal("0.01"), rounding=ROUND_CEILING),
+        "total_kwh_price": total_kwh_price.quantize(Decimal("0.01"), rounding=ROUND_CEILING),
+        "total_price": total_price.quantize(Decimal("0.01"), rounding=ROUND_CEILING),
     }
 
     if action == "save":

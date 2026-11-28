@@ -178,6 +178,20 @@ class PaymentsAdmin(admin.ModelAdmin):
 
     list_filter = ('paid_type', 'created_at', 'customers_group', 'customer')
     search_fields = ('customers_group__customers_group_name', 'customer__customer_name')
+
+    actions = ["delete_selected_custom"]
+
+    # Safe deletion triggering model delete logic
+    @admin.action(description="Ištrinti pasirinktus mokėjimus")
+    def delete_selected_custom(self, request, queryset):
+        for obj in queryset:
+            obj.delete()
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if "delete_selected" in actions:
+            del actions["delete_selected"]
+        return actions
     readonly_fields = ('customer_name_snapshot', 'group_name_snapshot')
     ordering = ('-created_at',)
 

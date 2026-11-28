@@ -1,10 +1,17 @@
 from decimal import Decimal, ROUND_CEILING
+from typing import Optional, Dict, Any
 from django.db import transaction
 from skaps.models import Customer, CustomerData, CustomersGroup, CustomersGroupData, Orders, InvoiceSequence, Prices, Period
 
-def calculate_order_financials(group, prices, old_kwh, new_kwh, customer=None):
+def calculate_order_financials(
+    group: CustomersGroup,
+    prices: Prices,
+    old_kwh: int,
+    new_kwh: int,
+    customer: Optional[Customer] = None
+) -> Dict[str, Any]:
     """
-    Apskaičiuoja sąskaitos finansinius rodiklius (kWh skirtumą, kainą, mokesčius ir sumas su ROUND_CEILING apvalinimu).
+    Calculates order financial values (kWh difference, price, fees, and totals with ROUND_CEILING).
     """
     customers_count = group.customers.count() or 1
     kwh_diff = max(new_kwh - old_kwh, 0)
@@ -35,15 +42,24 @@ def calculate_order_financials(group, prices, old_kwh, new_kwh, customer=None):
         "price_service": price_service,
         "price_additional": price_additional,
         "total_price": total_price,
+        "balance": balance,
         "pay": pay,
         "kwh_price_decimal": kwh_price_decimal,
     }
 
 
 @transaction.atomic
-def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=None, custom_kwh_price=None):
+def process_order_creation(
+    group: CustomersGroup,
+    period: Period,
+    prices: Prices,
+    old_kwh: int,
+    new_kwh: int,
+    customer: Optional[Customer] = None,
+    custom_kwh_price: Optional[Decimal] = None
+) -> Orders:
     """
-    Saugiai sukūria arba atnaujina sąskaitą ir rodmenų duomenis atominiu būdu (su transaction.atomic ir select_for_update).
+    Safely creates or updates an order and meter readings atomically with locking.
     """
     if custom_kwh_price is not None:
         active_prices = Prices(
@@ -55,8 +71,6 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
         )
     else:
         active_prices = prices
-
-    fin = calculate_order_financials(group, active_prices, old_kwh, new_kwh, customer)
 
     existing_filter = {"customers_group": group, "period": period}
     if customer:
@@ -73,6 +87,7 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
 
     if customer:
         locked_customer = Customer.objects.select_for_update().get(pk=customer.pk)
+        current_balance = locked_customer.customer_balance
         customer_name_snapshot = locked_customer.customer_name
         group_name_snapshot = group.customers_group_name
         CustomerData.objects.update_or_create(
@@ -85,6 +100,7 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
         )
     else:
         locked_group = CustomersGroup.objects.select_for_update().get(pk=group.pk)
+        current_balance = locked_group.customers_group_balance
         customer_name_snapshot = ""
         group_name_snapshot = locked_group.customers_group_name
         CustomersGroupData.objects.update_or_create(
@@ -95,6 +111,8 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
                 "customers_group_new_kwh_data": new_kwh,
             },
         )
+
+    fin = calculate_order_financials(group, active_prices, old_kwh, new_kwh, customer=locked_customer if customer else None)
 
     if reused_invoice_number:
         invoice_number = reused_invoice_number
@@ -111,7 +129,7 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
     order = Orders.objects.create(
         customers_group=group,
         customers_group_size=fin["customers_count"],
-        customer=customer,
+        customer=locked_customer if customer else None,
         period=period,
         previous_kwh_data=old_kwh,
         new_kwh_data=new_kwh,
@@ -121,10 +139,10 @@ def process_order_creation(group, period, prices, old_kwh, new_kwh, customer=Non
         price_service=fin["price_service"],
         price_additional=fin["price_additional"],
         total_price=fin["total_price"],
-        balance=None,
+        balance=current_balance,
         pay=fin["pay"],
-        customer_name_snapshot=customer.customer_name if customer else "",
-        group_name_snapshot=group.customers_group_name,
+        customer_name_snapshot=customer_name_snapshot,
+        group_name_snapshot=group_name_snapshot,
         invoice_number=invoice_number,
     )
 

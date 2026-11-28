@@ -31,15 +31,11 @@ def add_payment(request, customer_id=None, group_id=None):
                         payment.customers_group = locked_customer.customers_group
                         payment.group_name_snapshot = locked_customer.customers_group.customers_group_name
                     payment.save()
-                    locked_customer.customer_balance -= payment.paid
-                    locked_customer.save(update_fields=['customer_balance'])
                 elif group:
                     locked_group = CustomersGroup.objects.select_for_update().get(pk=group.pk)
                     payment.customers_group = locked_group
                     payment.group_name_snapshot = locked_group.customers_group_name
                     payment.save()
-                    locked_group.customers_group_balance -= payment.paid
-                    locked_group.save(update_fields=['customers_group_balance'])
 
             if customer:
                 return redirect('customer_view', customer_id=customer.id)

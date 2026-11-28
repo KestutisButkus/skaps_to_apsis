@@ -154,36 +154,38 @@ class Orders(BaseModel):
         invoice_amount = self.total_price or Decimal("0.0")
 
         with transaction.atomic():
-            if self.customer_id and invoice_amount > Decimal("0.0"):
+            if self.customer_id and invoice_amount != Decimal("0.0"):
                 try:
                     customer = Customer.objects.select_for_update().get(
                         pk=self.customer_id
                     )
                     customer.customer_balance -= invoice_amount
-                    customer.save()
+                    customer.save(update_fields=['customer_balance'])
                 except Customer.DoesNotExist:
                     pass
-            elif self.customers_group_id and invoice_amount > Decimal("0.0"):
+            elif self.customers_group_id and invoice_amount != Decimal("0.0"):
                 try:
                     group = CustomersGroup.objects.select_for_update().get(
                         pk=self.customers_group_id
                     )
                     group.customers_group_balance -= invoice_amount
-                    group.save()
+                    group.save(update_fields=['customers_group_balance'])
                 except CustomersGroup.DoesNotExist:
                     pass
 
             super().delete(*args, **kwargs)
 
     def save(self, *args, **kwargs) -> None:
-        # 1. Atliekame vidinius matematinius skaičiavimus
+        # Calculate kWh difference and total kWh price
         self.kwh_difference = self.new_kwh_data - self.previous_kwh_data
         self.total_kwh_price = Decimal(self.kwh_difference) * self.kwh_price
 
-        # Tiksli nesuapvalinta suma
-        exact_total = self.total_kwh_price + self.price_service + self.price_additional
+        # Exact unrounded total
+        service_fee = self.price_service or Decimal("0.00")
+        additional_fee = self.price_additional or Decimal("0.00")
+        exact_total = self.total_kwh_price + service_fee + additional_fee
 
-        # Griežtas apvalinimas į didžiąją pusę (Round Up) centų tikslumu prieš išsaugant į DB
+        # Round up to cents using ROUND_CEILING
         self.total_price = exact_total.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
 
         customer_id = getattr(self, "customer_id", None)
@@ -191,32 +193,100 @@ class Orders(BaseModel):
 
         with transaction.atomic():
             if self._state.adding:
-                super().save(*args, **kwargs)
-                if self.total_price > Decimal("0.0"):
+                if self.balance is None:
                     if customer_id:
-                        customer = Customer.objects.select_for_update().get(pk=customer_id)
-                        customer.customer_balance += self.total_price
-                        customer.save()
+                        try:
+                            customer = Customer.objects.select_for_update().get(pk=customer_id)
+                            self.balance = customer.customer_balance
+                        except Customer.DoesNotExist:
+                            self.balance = Decimal("0.00")
                     elif group_id:
-                        group = CustomersGroup.objects.select_for_update().get(pk=group_id)
-                        group.customers_group_balance += self.total_price
-                        group.save()
+                        try:
+                            group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                            self.balance = group.customers_group_balance
+                        except CustomersGroup.DoesNotExist:
+                            self.balance = Decimal("0.00")
+                    else:
+                        self.balance = Decimal("0.00")
+
+                if self.pay is None:
+                    self.pay = (self.total_price + self.balance).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+                super().save(*args, **kwargs)
+
+                if self.total_price != Decimal("0.0"):
+                    if customer_id:
+                        try:
+                            customer = Customer.objects.select_for_update().get(pk=customer_id)
+                            customer.customer_balance += self.total_price
+                            customer.save(update_fields=['customer_balance'])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif group_id:
+                        try:
+                            group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                            group.customers_group_balance += self.total_price
+                            group.save(update_fields=['customers_group_balance'])
+                        except CustomersGroup.DoesNotExist:
+                            pass
             else:
-                old_instance = Orders.objects.get(pk=self.pk)
+                old_instance = Orders.objects.select_for_update().get(pk=self.pk)
                 old_total_price = old_instance.total_price or Decimal("0.0")
+                old_customer_id = old_instance.customer_id
+                old_group_id = old_instance.customers_group_id
+
+                if self.balance is not None and self.pay is None:
+                    self.pay = (self.total_price + self.balance).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
 
                 super().save(*args, **kwargs)
 
-                price_diff = self.total_price - old_total_price
-                if price_diff != Decimal("0.0"):
-                    if customer_id:
-                        customer = Customer.objects.select_for_update().get(pk=customer_id)
-                        customer.customer_balance += price_diff
-                        customer.save()
-                    elif group_id:
-                        group = CustomersGroup.objects.select_for_update().get(pk=group_id)
-                        group.customers_group_balance += price_diff
-                        group.save()
+                if old_customer_id == customer_id and old_group_id == group_id:
+                    price_diff = self.total_price - old_total_price
+                    if price_diff != Decimal("0.0"):
+                        if customer_id:
+                            try:
+                                customer = Customer.objects.select_for_update().get(pk=customer_id)
+                                customer.customer_balance += price_diff
+                                customer.save(update_fields=['customer_balance'])
+                            except Customer.DoesNotExist:
+                                pass
+                        elif group_id:
+                            try:
+                                group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                                group.customers_group_balance += price_diff
+                                group.save(update_fields=['customers_group_balance'])
+                            except CustomersGroup.DoesNotExist:
+                                pass
+                else:
+                    if old_customer_id and old_total_price != Decimal("0.0"):
+                        try:
+                            old_cust = Customer.objects.select_for_update().get(pk=old_customer_id)
+                            old_cust.customer_balance -= old_total_price
+                            old_cust.save(update_fields=['customer_balance'])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif old_group_id and old_total_price != Decimal("0.0"):
+                        try:
+                            old_grp = CustomersGroup.objects.select_for_update().get(pk=old_group_id)
+                            old_grp.customers_group_balance -= old_total_price
+                            old_grp.save(update_fields=['customers_group_balance'])
+                        except CustomersGroup.DoesNotExist:
+                            pass
+
+                    if customer_id and self.total_price != Decimal("0.0"):
+                        try:
+                            customer = Customer.objects.select_for_update().get(pk=customer_id)
+                            customer.customer_balance += self.total_price
+                            customer.save(update_fields=['customer_balance'])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif group_id and self.total_price != Decimal("0.0"):
+                        try:
+                            group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                            group.customers_group_balance += self.total_price
+                            group.save(update_fields=['customers_group_balance'])
+                        except CustomersGroup.DoesNotExist:
+                            pass
 
     class Meta:
         unique_together = [('customers_group', 'invoice_number')]
@@ -240,6 +310,112 @@ class Payments(BaseModel):
     customer_name_snapshot = models.CharField(max_length=100, null=True, blank=True)
     group_name_snapshot = models.CharField(max_length=100, null=True, blank=True)
     objects = models.Manager()
+
+    def delete(self, *args, **kwargs) -> None:
+        paid_amount = self.paid or Decimal("0.00")
+        if not isinstance(paid_amount, Decimal):
+            paid_amount = Decimal(str(paid_amount))
+
+        with transaction.atomic():
+            if self.customer_id and paid_amount != Decimal("0.00"):
+                try:
+                    customer = Customer.objects.select_for_update().get(pk=self.customer_id)
+                    customer.customer_balance += paid_amount
+                    customer.save(update_fields=['customer_balance'])
+                except Customer.DoesNotExist:
+                    pass
+            elif self.customers_group_id and paid_amount != Decimal("0.00"):
+                try:
+                    group = CustomersGroup.objects.select_for_update().get(pk=self.customers_group_id)
+                    group.customers_group_balance += paid_amount
+                    group.save(update_fields=['customers_group_balance'])
+                except CustomersGroup.DoesNotExist:
+                    pass
+
+            super().delete(*args, **kwargs)
+
+    def save(self, *args, **kwargs) -> None:
+        paid_amount = self.paid or Decimal("0.00")
+        if not isinstance(paid_amount, Decimal):
+            paid_amount = Decimal(str(paid_amount))
+            self.paid = paid_amount
+
+        customer_id = getattr(self, "customer_id", None)
+        group_id = getattr(self, "customers_group_id", None)
+
+        with transaction.atomic():
+            if self._state.adding:
+                super().save(*args, **kwargs)
+                if paid_amount != Decimal("0.00"):
+                    if customer_id:
+                        try:
+                            customer = Customer.objects.select_for_update().get(pk=customer_id)
+                            customer.customer_balance -= paid_amount
+                            customer.save(update_fields=["customer_balance"])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif group_id:
+                        try:
+                            group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                            group.customers_group_balance -= paid_amount
+                            group.save(update_fields=["customers_group_balance"])
+                        except CustomersGroup.DoesNotExist:
+                            pass
+            else:
+                old_instance = Payments.objects.select_for_update().get(pk=self.pk)
+                old_paid = old_instance.paid or Decimal("0.00")
+                old_customer_id = old_instance.customer_id
+                old_group_id = old_instance.customers_group_id
+
+                super().save(*args, **kwargs)
+
+                if old_customer_id == customer_id and old_group_id == group_id:
+                    paid_diff = paid_amount - old_paid
+                    if paid_diff != Decimal("0.00"):
+                        if customer_id:
+                            try:
+                                customer = Customer.objects.select_for_update().get(pk=customer_id)
+                                customer.customer_balance -= paid_diff
+                                customer.save(update_fields=["customer_balance"])
+                            except Customer.DoesNotExist:
+                                pass
+                        elif group_id:
+                            try:
+                                group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                                group.customers_group_balance -= paid_diff
+                                group.save(update_fields=["customers_group_balance"])
+                            except CustomersGroup.DoesNotExist:
+                                pass
+                else:
+                    if old_customer_id and old_paid != Decimal("0.00"):
+                        try:
+                            old_cust = Customer.objects.select_for_update().get(pk=old_customer_id)
+                            old_cust.customer_balance += old_paid
+                            old_cust.save(update_fields=["customer_balance"])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif old_group_id and old_paid != Decimal("0.00"):
+                        try:
+                            old_grp = CustomersGroup.objects.select_for_update().get(pk=old_group_id)
+                            old_grp.customers_group_balance += old_paid
+                            old_grp.save(update_fields=["customers_group_balance"])
+                        except CustomersGroup.DoesNotExist:
+                            pass
+
+                    if customer_id and paid_amount != Decimal("0.00"):
+                        try:
+                            customer = Customer.objects.select_for_update().get(pk=customer_id)
+                            customer.customer_balance -= paid_amount
+                            customer.save(update_fields=["customer_balance"])
+                        except Customer.DoesNotExist:
+                            pass
+                    elif group_id and paid_amount != Decimal("0.00"):
+                        try:
+                            group = CustomersGroup.objects.select_for_update().get(pk=group_id)
+                            group.customers_group_balance -= paid_amount
+                            group.save(update_fields=["customers_group_balance"])
+                        except CustomersGroup.DoesNotExist:
+                            pass
 
 
 class InvoiceSequence(models.Model):

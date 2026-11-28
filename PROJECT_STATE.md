@@ -122,15 +122,15 @@ Aplikacijoje aprašyti 38 maršrutai, suskirstyti į logines grupes:
 
 ## 5. Rastos potencialios klaidos ir tobulintinos vietos
 
-1. **Finansinių skaičiavimų neatitikimas (`customer_or_group_data_views.py`):**
-   - Eilutėse 51–52 naudojama standartinė Python funkcija `round(..., 2)` vietoje griežto `Decimal.quantize(Decimal("0.01"), rounding=ROUND_CEILING)`. Tai pažeidžia nustatytą finansinę taisyklę.
+1. **[IŠSPRĘSTA] Finansinių skaičiavimų neatitikimas (`customer_or_group_data_views.py`):**
+   - Pašalinta standartinė `round(..., 2)` funkcija ir pakeista į `Decimal.quantize(Decimal("0.01"), rounding=ROUND_CEILING)`. Klientų skaičius ir kainų dalijimas suvienodintas naudojant griežtus `Decimal` tipus.
 2. **Kaskadinio chronologinio perskaičiavimo nebuvimas:**
    - Jeigu administratorius pakoreguoja senesnio mėnesio kliento skaitiklio rodmenis arba sąskaitą, vėlesnių mėnesių `previous_kwh_data` bei galutiniai balansai automatiškai **nepersiskaičiuoja**. Būtina sukurti chronologinį kaskadinio perskaičiavimo servisą.
-3. **Mokėjimų balanso atnaujinimas vaizde, o ne modelyje/servise (`payment_views.py`):**
-   - Vaizde `add_payment` atliekamas tiesioginis `locked_customer.customer_balance -= payment.paid`. Tačiau trynimo (`delete`) ar redagavimo atveju per Django Admin ar kitą vietą balansas lieka nepataisytas.
-4. **Trūkstamas `balance` laukas sąskaitos kūrimo metu (`services.py`):**
-   - `Orders.objects.create` kvietime nurodoma `balance=None`, nors modelyje laukas `balance` egzistuoja ir turėtų saugoti istorinį kliento balansą sąskaitos išrašymo momentu.
-5. **Visiškas testų trūkumas (`Ran 0 tests`):**
-   - Šiuo metu projekte nėra automatizuotų testų, tikrinančių finansinius skaičiavimus, rodmenų validaciją, prieigos teises ir kaskadinį perskaičiavimą.
+3. **[IŠSPRĘSTA] Mokėjimų ir sąskaitų balansų vientisumas (`models.py`, `payment_views.py`, `admin.py`):**
+   - Sukurti `Payments.save()` ir `Payments.delete()` metodai su atominiu `select_for_update()` ir `update_fields=['customer_balance']`. Pašalintas rankinis balanso atnaujinimas vaizde `payment_views.py`. Užtikrintas teisingas balanso perskaičiavimas keičiant mokėjimo sumą, trynimo metu bei keičiant gavėją (klientą ar grupę). `PaymentsAdmin` papildytas saugiu masiniu trynimu `delete_selected_custom`.
+4. **[IŠSPRĘSTA] Sąskaitos istorinio balanso fiksavimas (`services.py`, `models.py`):**
+   - `process_order_creation` dabar fiksuoja tikrąjį kliento balansą `order.balance` prieš pridedant naujos sąskaitos sumą. `Orders.save()` taip pat turi apsaugą, užpildančią `self.balance` iš esamo kliento/grupės balanso, jei laukas nebuvo perduotas.
+5. **Automatinių testų bazė (`skaps/tests/`):**
+   - Sukurtas testų modulis `skaps/tests/test_balance_and_financials.py`, testuojantis `ROUND_CEILING` apvalinimą, sąskaitų balanso fiksavimą, atnaujinimą bei mokėjimų gyvavimo ciklą ir balansų atstatymą.
 6. **Istoriniai pavadinimai ir temų nesuderinamumas:**
    - Projekte vis dar naudojamas pradinis paketo pavadinimas `skaps`, statinių failų kelias `static/skaps/`, numatytoji Bootswatch tema `cerulean` (reikalaujama pereiti prie `flatly`).
