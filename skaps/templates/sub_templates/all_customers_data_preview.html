@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+Duomenų peržiūra ir patvirtinimas
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3 class="mb-4">Duomenų peržiūra ir patvirtinimas</h3>
+    <h5>Grupė: <strong>{{ group.customers_group_name }}</strong></h5>
+    <h6>Periodas: <strong>{{ period.year }}-{{ period.month }}</strong></h6>
+
+    {% if existing_data %}
+    <div class="alert alert-warning mt-4">
+        <strong>Dėmesio!</strong> Šiam periodui jau yra išsaugotų duomenų.
+    </div>
+    {% endif %}
+
+    <hr>
+    <strong>Duomenų peržiūra</strong>
+    <div class="card-body py-2 px-3">
+    <div class="row row-cols-1 justify-content-center">
+        <div class="col" style="max-width: 500px;">
+            {% for data in preview_data %}
+            <div class="card mb-4 border-0 border-start border-5 border-warning shadow-sm">
+                <div class="card-header py-1 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">{{ data.customer_name }}</h5>
+                    <small>Skaitiklio SN: {{ data.kwh_meter }}</small>
+                </div>
+                <div class="card-body py-2">
+                    <div class="row">
+                        <div class="col-7">
+                            <div class="d-flex justify-content-between">
+                                <span>Buvę rodmenys:</span>
+                                <strong>{{ data.old_kwh }} kWh</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Nauji rodmenys:</span>
+                                <strong>{{ data.new_kwh }} kWh</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span><strong>Skirtumas:</strong></span>
+                                <strong>{{ data.diff }} kWh</strong>
+                            </div>
+                        </div>
+                        <div class="col-5 border-start">
+                            <div class="text-end small">
+                                <p class="mb-0">kWh kaina klientui:
+                                    <strong>{{ data.customer_kwh_price|floatformat:4 }} €</strong>
+                                </p>
+                                <p class="mb-0">Administravimo mokestis:
+                                    <strong>{{ prices.price_service|div:group.customers.count|floatformat:2 }}
+                                        €</strong>
+                                </p>
+                                <p class="mb-0">Viso už kWh:
+                                    <strong>{{ data.total_kwh_price|floatformat:2 }} €</strong>
+                                </p>
+                                <hr class="my-1">
+                                <h6 class="d-flex justify-content-between mb-0">
+                                    <span>Bendra kaina:</span>
+                                    <strong>{{ data.total_price|floatformat:2 }} €</strong>
+                                </h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+
+<form method="post">
+    {% csrf_token %}
+    <div class="d-flex gap-2">
+        {% if existing_data %}
+        <button type="submit" name="action" value="overwrite" class="btn btn-warning">Perrašyti</button>
+        <button type="submit" name="action" value="skip" class="btn btn-secondary">Praleisti</button>
+        {% else %}
+        <button type="submit" name="action" value="save" class="btn btn-success">Išsaugoti</button>
+        {% endif %}
+        <a href="{% url 'add_all_customers_data' group.id %}?year={{ period.year }}&month={{ period.month }}"
+           class="btn btn-secondary">Redaguoti</a>
+        <a href="{% url 'customers_list' group.id %}" class="btn btn-secondary">Atšaukti</a>
+    </div>
+</form>
+<hr>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+Not Found: /.git/config
+[02/Sep/2025 21:56:34] "GET /.git/config HTTP/1.1" 404 11850
+[02/Sep/2025 21:56:45] code 400, message Bad request version ('À\x13À')
+[02/Sep/2025 21:56:45] You're accessing the development server over HTTPS, but it only supports HTTP.
+Invalid HTTP_HOST header: ''. The domain name provided is not valid according to RFC 1034/1035.
+Traceback (most recent call last):
+  File "E:\Duomenai\Kestys\Desktop\CodeAcademy\PythonProject\Skaps_django_project\3_10\.venv\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "E:\Duomenai\Kestys\Desktop\CodeAcademy\PythonProject\Skaps_django_project\3_10\.venv\lib\site-packages\django\utils\deprecation.py", line 133, in __call__
+    response = self.process_request(request)
+  File "E:\Duomenai\Kestys\Desktop\CodeAcademy\PythonProject\Skaps_django_project\3_10\.venv\lib\site-packages\django\middleware\common.py", line 48, in process_request
+    host = request.get_host()
+  File "E:\Duomenai\Kestys\Desktop\CodeAcademy\PythonProject\Skaps_django_project\3_10\.venv\lib\site-packages\django\http\request.py", line 150, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: ''. The domain name provided is not valid according to RFC 1034/1035.
+Bad Request: /
+[02/Sep/2025 21:56:47] "GET / HTTP/1.1" 400 72296
+[02/Sep/2025 21:56:49] "GET / HTTP/1.1" 200 9698
+Not Found: /.git/config
+[02/Sep/2025 21:56:49] "GET /.git/config HTTP/1.1" 404 11850
+
+Dėl to ir matai visus tuos keistus requestus – nes kai paleidi serverį su 0.0.0.0:8000,
+tavo projektas tampa pasiekiamas iš viso interneto per tavo išorinį IP.
+Būtent todėl robotai, skeneriai ir botnet’ai atakuoja tavo dev serverį (jie šukuoja visą IPv4 erdvę).

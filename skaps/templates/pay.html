@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <title>Apmokėjimas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<style>
+.hover-zoom {
+    transition: transform 0.2s ease-in-out;
+}
+.hover-zoom:hover {
+    transform: scale(1.2);
+}
+</style>
+<div class="container my-4">
+
+    <div class="alert alert-info text-center mb-4" role="alert">
+        Pasirinkite savo banką, nukopijuokite mokėjimo duomenis ir prisijunkite prie interneto banko, kad atliktumėte pavedimą.
+        <br>
+        <small class="text-muted">Šis mokėjimo būdas veikia be tarpininkų – duomenis įvesite patys.</small>
+    </div>
+
+    {% if missing_account %}
+        <div class="alert alert-warning text-center">
+            Šiai grupei dar nepriskirta banko sąskaita. Kreipkitės į grupės savininką.
+        </div>
+    {% elif banks %}
+        <div class="card border-0 shadow p-2">
+            <div class="mb-2 d-flex justify-content-between align-items-center border-bottom">
+                <div>Gavėjas: <strong id="account_owner">{{ banks.0.receiver }}</strong></div>
+                <button class="btn btn-outline-secondary mb-1" onclick="copyText('account_owner')">Kopijuoti</button>
+            </div>
+
+            <div class="mb-2 d-flex justify-content-between align-items-center border-bottom">
+                <div>Sąskaita: <strong id="iban">{{ banks.0.iban }}</strong></div>
+                <button class="btn btn-outline-secondary mb-1" onclick="copyText('iban')">Kopijuoti</button>
+            </div>
+
+            <div class="mb-2 d-flex justify-content-between align-items-center border-bottom">
+                <div>Suma: <strong id="amount">{{ banks.0.amount }} EUR</strong></div>
+                <button class="btn btn-outline-secondary mb-1" onclick="copyText('amount')">Kopijuoti</button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center border-bottom">
+                <div>Paskirtis: <strong id="purpose">{{ banks.0.purpose }}</strong></div>
+                <button class="btn btn-outline-secondary mb-1" onclick="copyText('purpose')">Kopijuoti</button>
+            </div>
+        </div>
+
+        <div class="badge bg-primary fs-5 my-4">Pasirinkite savo banką</div>
+        <!-- Bankų logotipai -->
+        <div class="row g-2 justify-content-center mt-2">
+            {% for bank in banks %}
+                <div class="col-auto hover-zoom mx-1">
+                    <a href="{{ bank.link }}" target="_blank" class="text-decoration-none">
+                        <div class="card shadow border-0 d-flex align-items-center justify-content-center"
+                             style="width: 70px; height: 70px;">
+                            <img src="{{ bank.logo_url }}" alt="{{ bank.name }} logo"
+                                 style="max-width: 80%; max-height: 80%; object-fit: contain;">
+                        </div>
+                        <div class="text-center small mt-1 text-dark">{{ bank.name }}</div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function copyText(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const text = el.innerText.trim();
+        navigator.clipboard.writeText(text).then(() => {
+            const msg = document.createElement('div');
+            msg.className = 'position-fixed bottom-0 start-50 translate-middle-x alert alert-success py-1 px-3 shadow-sm';
+            msg.innerText = 'Nukopijuota: ' + text;
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 2000);
+        });
+    }
+</script>
+
+</body>
+</html>

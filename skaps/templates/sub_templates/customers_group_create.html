@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Sukurti grupę{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Sukurti naują grupę</h2>
+
+
+    <form method="post" class="needs-validation" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+            <label for="id_customers_group_name" class="form-label">Grupės pavadinimas</label>
+            {{ form.customers_group_name|add_class:"form-control" }}
+            {% if form.customers_group_name.errors %}
+            <div class="text-danger">{{ form.customers_group_name.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customers_group_kwh_meter_id" class="form-label">Skaitiklio ID</label>
+            {{ form.customers_group_kwh_meter_id|add_class:"form-control" }}
+            {% if form.customers_group_kwh_meter_id.errors %}
+            <div class="text-danger">{{ form.customers_group_kwh_meter_id.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customers_group_meter_type" class="form-label">Skaitiklio tipas</label>
+            {{ form.customers_group_meter_type|add_class:"form-select" }}
+            {% if form.customers_group_meter_type.errors %}
+            <div class="text-danger">{{ form.customers_group_meter_type.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customers_group_balance" class="form-label">Balansas</label>
+            {{ form.customers_group_balance|add_class:"form-control" }}
+            {% if form.customers_group_balance.errors %}
+            <div class="text-danger">{{ form.customers_group_balance.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customers_group_email" class="form-label">e-paštas</label>
+            {{ form.customers_group_email|add_class:"form-control" }}
+            {% if form.customers_group_email.errors %}
+            <div class="text-danger">{{ form.customers_group_email.errors }}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-sm btn-success me-2">Išsaugoti</button>
+        <a href="{% url 'customers_group_list' %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+    </form>
+</div>
+{% endblock %}

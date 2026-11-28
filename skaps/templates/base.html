@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{% static 'skaps/icons/sa.ico' %}" type="image/x-icon">
+    <title>{% block title %}SkAps{% endblock %}</title>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+    <!-- Dinaminis Bootstrap/Bootswatch (kraunama pagal localStorage arba default cerulean) -->
+    {% comment %}Pradinis href pagal saved_theme{% endcomment %}
+    <link id="themeStylesheet" rel="stylesheet"
+          href="{% if saved_theme %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/{{ saved_theme }}/bootstrap.min.css{% else %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/cerulean/bootstrap.min.css{% endif %}">
+
+    <!-- Tavo globalus stilius -->
+    <link rel="stylesheet" href="{% static 'skaps/css/style.css' %}">
+
+    <!-- Manifestas PWA -->
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+<div id="layout-wrapper" class="d-flex flex-column min-vh-100">
+    <div class="flex-grow-1">
+        {% if messages %}
+            <div class="container mt-3">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.level_tag }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if not hide_navigation %}
+            <nav class="navbar border-0" style="border: none" data-bs-theme="auto">
+                <div class="container-fluid">
+                    {% if not is_group_user %}
+                        <a class="navbar-brand border-0 d-none d-md-block mx-3"
+                           style="font-weight: bold;"
+                           href="{% url 'index' %}">
+                            <span class="text-primary">Simple</span><span class="text-warning">Code</span>
+                        </a>
+                    {% endif %}
+
+                    <div class="d-flex gap-2 align-items-center ms-auto">
+                        {% if user.is_authenticated %}
+                            <div class="dropdown">
+                                <button class="dropdown-toggle btn-sm d-flex align-items-center bg-transparent border-0 text-decoration-none text-muted"
+                                        type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person me-2" style="font-size: 1.5rem;"></i>
+                                    <span class="small">{{ user.username }}</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                    <li>
+                                        <a class="dropdown-item d-flex align-items-center"
+                                           href="{% url 'user_profile' %}">
+                                            <i class="bi bi-person-circle me-2"></i> Mano profilis
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <form method="post" action="{% url 'logout' %}" class="d-inline w-100">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item d-flex align-items-center w-100">
+                                                <i class="bi bi-power text-danger me-2"></i> Atsijungti
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            {% if is_group_user %}
+                                <a class="btn btn-primary btn-sm"
+                                   href="{% url 'customer_view' customer_id=user.customer_user.id %}">Mano paskyra</a>
+                            {% else %}
+                                <a class="btn btn-sm btn-primary mx-2 px-3 btn-pulse"
+                                   href="{% url 'customers_group_list' %}">Objektų grupės</a>
+                            {% endif %}
+
+                            {% if is_superuser %}
+                                <a href="{% url 'admin:index' %}"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="bottom"
+                                   title="Administravimas">
+                                    <i class="bi bi-person-gear fs-5 mx-2"></i>
+                                </a>
+                                <a href="{% url 'order_grid' %}"
+                                   class="btn btn-dark btn-sm"
+                                   onclick="openOrderWindow(this.href); return false;">Sąskaitų tinklelis</a>
+                                <a class="btn btn-sm btn-dark mx-2" href="{% url 'excel_groups' %}">Excel eksportas</a>
+                            {% endif %}
+
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary px-3">Prisijungti</a>
+                            <a href="{% url 'register' %}" class="btn btn-sm btn-outline-success px-3">Registruotis</a>
+                        {% endif %}
+
+                        <!-- Tema pasirinkimas -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary px-2 dropdown-toggle" type="button"
+                                    id="themeDropdown"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                {{ theme|title }}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="themeDropdown">
+                                {% for theme in themes %}
+                                    <li>
+                                        <a class="dropdown-item" href="#"
+                                           onclick="changeTheme('{{ theme }}')">{{ theme|title }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        {% endif %}
+
+        <div class="container mt-3">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // --------- ServiceWorker registracija ----------
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/serviceworker.js');
+            }
+
+            // --------- Tema pasirinkimas ----------
+            const defaultTheme = 'cerulean';
+            const baseBootstrapHref = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css";
+            const bootswatchBase = "https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist";
+            const savedTheme = localStorage.getItem('selectedTheme') || defaultTheme;
+
+            window.formatThemeName = function (theme) {
+                return theme === 'default' ? 'Default' : theme.charAt(0).toUpperCase() + theme.slice(1);
+            }
+
+            window.changeTheme = function (theme) {
+                localStorage.setItem('selectedTheme', theme);
+                const href = (theme === 'default') ? baseBootstrapHref : `${bootswatchBase}/${theme}/bootstrap.min.css`;
+                const link = document.getElementById('themeStylesheet');
+                if (link) link.href = href;
+                const btn = document.getElementById('themeDropdown');
+                if (btn) btn.textContent = window.formatThemeName(theme);
+            }
+
+            // Įkraunam išsaugotą temą
+            const link = document.getElementById('themeStylesheet');
+            if (link) {
+                const href = (savedTheme === 'default') ? baseBootstrapHref : `${bootswatchBase}/${savedTheme}/bootstrap.min.css`;
+                link.href = href;
+            }
+            const btn = document.getElementById('themeDropdown');
+            if (btn) btn.textContent = window.formatThemeName(savedTheme);
+
+            // --------- Tooltip inicijavimas ----------
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (el) {
+                return new bootstrap.Tooltip(el, {trigger: 'hover focus'});
+            });
+
+            // --------- Sąskaitos peržiūros popup funkcija ----------
+            window.openOrderWindow = function (url) {
+                const width = 800;
+                const height = 700;
+                const left = (window.screen.width - width) / 2;
+                const top = (window.screen.height - height) / 6;
+                window.open(
+                    url,
+                    "_blank",
+                    `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
+                );
+            }
+
+        });
+    </script>
+    <script>
+        window.addEventListener('message', (e) => {
+            if (!e.data || !e.data.status) return;
+
+            showToast(e.data.msg, e.data.status);
+
+            // 🔥 Atsinaujina po 800 ms (kai toast baigs animaciją)
+            setTimeout(() => {
+                location.reload();
+            }, 2000);
+        });
+
+        function showToast(message, status) {
+            const div = document.createElement('div');
+            div.className = `alert alert-${status === 'success' ? 'success' : 'danger'}
+                     position-fixed top-0 end-0 m-3`;
+            div.style.zIndex = 99999;
+            div.textContent = message;
+            document.body.appendChild(div);
+
+            setTimeout(() => div.remove(), 3000);
+        }
+    </script>
+
+
+    <footer class="text-center mt-5">
+        <p>© {% now "Y" %} SimpleCode. Visiška duomenų kontrolė – jūsų rankose.</p>
+    </footer>
+</div>
+
+</body>
+</html>

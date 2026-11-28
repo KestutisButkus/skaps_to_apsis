@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}
+    {% if customer %}
+        Pridėti duomenis klientui
+    {% else %}
+        Pridėti duomenis grupei
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% if customer %}
+        <h3 class="mb-4">Klientas: <strong>{{ customer.customer_name }}</strong></h3>
+        <h5 class="mb-4">Grupė: <strong>{{ group.customers_group_name }}</strong></h5>
+    {% else %}
+        <h3 class="mb-4">Grupė: <strong>{{ group.customers_group_name }}</strong></h3>
+    {% endif %}
+
+    <div class="d-flex justify-content-end mb-2">
+        <a href="{% url 'add_period' %}"
+           target="_blank"
+           onclick="openOrderWindow(this.href); return false;"
+           class="btn btn-sm btn-warning mb-4">
+            Sukurti naują periodą
+        </a>
+    </div>
+
+    {% if years %}
+        <!-- Metų pasirinkimas -->
+        <h5 class="mb-3">Pasirinkite periodo metus:</h5>
+        <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+            {% for year in years %}
+                <a href="?year={{ year }}" class="btn btn-primary my-2 w-100">{{ year }}</a>
+            {% endfor %}
+            {% if customer %}
+                <a href="{% url 'customer_view' customer.id %}" class="btn btn-secondary mt-4">Atšaukti</a>
+            {% else %}
+                <a href="{% url 'customers_list' group.id %}" class="btn btn-secondary mt-4">Atšaukti</a>
+            {% endif %}
+        </div>
+
+    {% elif months %}
+        <!-- Mėnesių pasirinkimas -->
+        <h5 class="mb-3">Metai: <strong>{{ selected_year }}</strong>. Pasirinkite mėnesį:</h5>
+        <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+            {% if customer %}
+                <a href="{% url 'add_customer_data' group.id customer.id %}" class="btn btn-secondary mb-2">Grįžti į metų pasirinkimą</a>
+            {% else %}
+                <a href="{% url 'add_group_data' group.id %}" class="btn btn-secondary mb-2">Grįžti į metų pasirinkimą</a>
+            {% endif %}
+
+            {% for month in months %}
+                <a href="?year={{ selected_year }}&month={{ month }}" class="btn btn-primary my-2 w-100">{{ month }}</a>
+            {% endfor %}
+        </div>
+
+    {% elif period %}
+        <!-- Duomenų įvedimo forma -->
+        <div class="alert alert-info mb-3 py-3 d-flex justify-content-between align-items-center" style="max-width: 400px; font-size: 0.75rem;">
+            <div>
+                <h6 class="mb-0"> Pasirinktas periodas: <strong>{{ period.year }}-{{ period.month }}</strong></h6>
+            </div>
+            {% if customer %}
+                <a href="{% url 'add_customer_data' group.id customer.id %}" class="btn btn-sm btn-info">Keisti periodą</a>
+            {% else %}
+                <a href="{% url 'add_group_data' group.id %}" class="btn btn-sm btn-info">Keisti periodą</a>
+            {% endif %}
+        </div>
+
+        {% if prices %}
+            <!-- Price info card -->
+            <div class="card border-primary shadow-sm rounded-3 mb-4" style="max-width: 400px; font-size: 0.75rem;">
+                <div class="card-header bg-primary text-white py-2 px-3">
+                    <strong>Periodo kainos</strong>
+                </div>
+                <div class="card-body py-2 px-3">
+                    <div class="row mb-1">
+                        <div class="col-6">Kaina už kWh:</div>
+                        <div class="col-6 text-end"><strong>{{ prices.kwh_price }} €</strong></div>
+                    </div>
+                    <div class="row mb-1">
+                        <div class="col-6">Paslaugų kaina:</div>
+                        <div class="col-6 text-end"><strong>{{ prices.price_service }} €</strong></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">Papildoma kaina:</div>
+                        <div class="col-6 text-end"><strong>{{ prices.price_additional }} €</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data entry form -->
+            <form method="post" action="?year={{ period.year }}&month={{ period.month }}" class="mb-4">
+                {% if error %}
+                    <div class="alert alert-danger" style="max-width: 400px;">{{ error }}</div>
+                {% endif %}
+
+                {% csrf_token %}
+                {% if previous_entry %}
+                    {% if customer %}
+                        <p style="font-size: 0.875rem !important;">Prieš tai buvę kliento duomenys: <strong>{{ previous_entry.customer_new_kwh_data }}</strong> kWh</p>
+                    {% else %}
+                        <p style="font-size: 0.875rem !important;">Prieš tai buvę grupės duomenys: <strong>{{ previous_entry.customers_group_new_kwh_data }}</strong> kWh</p>
+                    {% endif %}
+                    <input type="hidden" name="old_kwh" value="{{ old_kwh }}">
+                {% else %}
+                    <div class="mb-3">
+                        <label class="form-label small">Pradiniai rodmenys (kWh):</label>
+                        <input type="number" name="old_kwh" class="form-control form-control-sm" style="max-width: 200px;" required value="{{ preview_data.old_kwh|default_if_none:'' }}">
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label small">Nauji rodmenys (kWh):</label>
+                    <input type="number" name="new_kwh" class="form-control form-control-sm" style="max-width: 200px;" value="{{ preview_data.new_kwh|default_if_none:'' }}" required>
+                </div>
+
+                <button type="submit" class="btn btn-sm btn-primary">Skaičiuoti</button>
+                {% if customer %}
+                    <a href="{% url 'customer_view' customer_id=customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                {% else %}
+                    <a href="{% url 'customers_list' group.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                {% endif %}
+            </form>
+
+        {% else %}
+            <div class="alert alert-warning" style="max-width: 400px;">
+                Šiam pasirinktam periodui šiai grupei <strong>nėra nustatytų kainų</strong>.
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    {% if customer %}
+                        <a href="{% url 'prices_create' group.id %}?year={{ period.year }}&month={{ period.month }}" class="btn btn-sm btn-warning">Pridėti kainas</a>
+                        <a href="{% url 'customer_view' customer_id=customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    {% else %}
+                        <a href="{% url 'prices_create' group.id %}?year={{ period.year }}&month={{ period.month }}" class="btn btn-sm btn-warning">Pridėti kainas</a>
+                        <a href="{% url 'customers_list' group.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+    {% else %}
+        <div class="alert alert-info">Periodų nerasta. <a href="{% url 'add_period' %}?group_id={{ group.id }}{% if customer %}&customer_id={{ customer.id }}{% endif %}">Galite pridėti naują periodą</a>.</div>
+    {% endif %}
+
+    {% if preview_data and not error %}
+        <!-- Preview card -->
+        <div class="card bg-light text-dark shadow-sm rounded-3 mb-4" style="max-width: 400px; font-size: 0.75rem;">
+            <div class="card-header py-2 px-3"><strong>Kainos peržiūra</strong></div>
+            <div class="card-body py-2 px-3">
+                <div class="row mb-1"><div class="col-6">Skirtumas:</div><div class="col-6 text-end">{{ preview_data.diff }} kWh</div></div>
+                <div class="row mb-1"><div class="col-6">Kaina už kWh:</div><div class="col-6 text-end">{{ preview_data.total_kwh_price|floatformat:2 }} €</div></div>
+                <div class="row mb-1"><div class="col-6">Paslaugų kaina:</div><div class="col-6 text-end">{{ preview_data.service_price|floatformat:2 }} €</div></div>
+                <div class="row mb-1"><div class="col-6">Papildoma kaina:</div><div class="col-6 text-end">{{ preview_data.additional|floatformat:2 }} €</div></div>
+                <div class="row border-top pt-2 mt-2"><div class="col-6"><strong>Bendra kaina:</strong></div><div class="col-6 text-end"><strong>{{ preview_data.total_price|floatformat:2 }} €</strong></div></div>
+            </div>
+            <div class="card-body pt-0">
+                <form method="post" action="?year={{ period.year }}&month={{ period.month }}" class="d-flex flex-wrap gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="new_kwh" value="{{ preview_data.new_kwh }}">
+                    <input type="hidden" name="old_kwh" value="{{ preview_data.old_kwh }}">
+                    <button type="submit" name="action" value="save" class="btn btn-sm btn-primary">Išsaugoti</button>
+                    {% if customer %}
+                        <a href="{% url 'customer_view' customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    {% else %}
+                        <a href="{% url 'customers_list' group.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

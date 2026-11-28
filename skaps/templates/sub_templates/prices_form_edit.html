@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Redaguoti kainas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3>Redaguoti kainas grupei "{{ group.customers_group_name }}"</h3>
+    <p>Periodas: <strong>{{ price.period.year }}-{{ price.period.month }}</strong></p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="{{ form.kwh_price.id_for_label }}" class="form-label">{{ form.kwh_price.label }}</label>
+            {% render_field form.kwh_price class="form-control" %}
+        </div>
+        <div class="mb-3">
+            <label for="{{ form.price_service.id_for_label }}" class="form-label">{{ form.price_service.label }}</label>
+            {% render_field form.price_service class="form-control" %}
+        </div>
+        <div class="mb-3">
+            <label for="{{ form.price_additional.id_for_label }}" class="form-label">{{ form.price_additional.label }}</label>
+            {% render_field form.price_additional class="form-control" %}
+        </div>
+        <button type="submit" class="btn btn-primary">Išsaugoti</button>
+        <a href="{% url 'prices_list' group.id %}" class="btn btn-secondary">Atšaukti</a>
+    </form>
+</div>
+{% endblock %}

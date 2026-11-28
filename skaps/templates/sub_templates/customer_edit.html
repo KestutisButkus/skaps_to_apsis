@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Redaguoti klientą{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Redaguoti klientą: {{ customer.customer_name }}</h2>
+    <h5 class="text-muted">Grupė: {{ customer.customers_group.customers_group_name }}</h5>
+
+    <form method="post" class="needs-validation" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+            <label for="id_customer_name" class="form-label">Kliento pavadinimas</label>
+            {{ form.customer_name|add_class:"form-control" }}
+            {% for error in form.customer_name.errors %}
+            <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customer_kwh_meter_id" class="form-label">Skaitiklio ID</label>
+            {{ form.customer_kwh_meter_id|add_class:"form-control" }}
+            {% for error in form.customer_kwh_meter_id.errors %}
+            <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customer_meter_type" class="form-label">Skaitiklio tipas</label>
+            {{ form.customer_meter_type|add_class:"form-select" }}
+            {% for error in form.customer_meter_type.errors %}
+            <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customer_balance" class="form-label">Balansas</label>
+            {{ form.customer_balance|add_class:"form-control" }}
+            {% for error in form.customer_balance.errors %}
+            <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="id_customer_email" class="form-label">e-paštas</label>
+            {{ form.customer_email|add_class:"form-control" }}
+            {% for error in form.customer_email.errors %}
+            <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-sm btn-primary me-2">Išsaugoti</button>
+        <a href="{% url 'customer_view' customer_id=customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+    </form>
+</div>
+{% endblock %}

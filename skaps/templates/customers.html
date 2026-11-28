@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupės vartotojai{% endblock %}
+
+{% block content %}
+
+    {% include "sub_templates/group_head.html" %}
+    {% include "sub_templates/chart_g.html" %}
+    {% include "sub_templates/customers_list.html" %}
+
+    <div id="group-orders-table" class="card shadow-sm mt-3" style="border: none">
+        <div class="card-header">
+            <strong>Grupės: {{ group.customers_group_name }} sąskaitų istorija</strong>
+        </div>
+        {% if group_orders %}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 table-small">
+                    <thead class="table-light sticky-header">
+                    <tr>
+                        <th>Data</th>
+                        <th>Periodas</th>
+                        <th>KWh</th>
+                        <th>Suma</th>
+                        <th>Mokėti</th>
+                        <th class="text-end">Veiksmas</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for order in group_orders|slice:":3" %}
+                        <tr>
+                            <td>{{ order.created_at|date:"Y-m-d" }}</td>
+                            <td>{{ order.period }}</td>
+                            <td>{{ order.kwh_difference }} kWh</td>
+                            <td>{{ order.total_price|floatformat:2 }} €</td>
+                            <td>{{ order.pay|floatformat:2 }} €</td>
+                            <td class="text-end">
+                                <a href="{% url 'order_view' order.id %}"
+                                   class="btn btn-dark btn-sm-custom"
+                                   onclick="openOrderWindow(this.href); return false;">Peržiūrėti</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if group_orders|length > 3 %}
+                <div class="mt-2 text-center mb-2 mx-2">
+                    <a href="{% url 'orders_list_g' group.id %}" class="btn btn-outline-secondary btn-xs">
+                        Daugiau <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </div>
+            {% endif %}
+
+        {% else %}
+            <div class="text-muted small p-2">Sąskaitų nėra.</div>
+        {% endif %}
+    </div>
+
+    <div id="group-payments-table" class="card shadow-sm mt-3 border-0">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong class="mb-0">Grupės: {{ group.customers_group_name }} mokėjimų sąrašas</strong>
+            <a href="{% url 'add_payment_group' group.id %}" class="btn btn-sm btn-success btn-sm">
+                Pridėti mokėjimą
+            </a>
+        </div>
+        {% if group_payments %}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 table-small">
+                    <thead class="table-light sticky-header">
+                    <tr>
+                        <th>Data</th>
+                        <th>Suma</th>
+                        <th>Tipas</th>
+                        <th>Įrašo data</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for payment in group_payments|slice:":3" %}
+                        <tr>
+                            <td>{{ payment.payment_date|date:"Y-m-d" }}</td>
+                            <td>{{ payment.paid|floatformat:2 }} €</td>
+                            <td>{{ payment.get_paid_type_display }}</td>
+                            <td>{{ payment.created_at|date:"Y-m-d" }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if group_payments|length > 3 %}
+                <div class="mt-2 text-center mb-2 mx-2">
+                    <a href="{% url 'payments_list_g' group.id %}" class="btn btn-outline-secondary btn-xs">
+                        Daugiau <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="text-muted small p-2">Mokėjimų nėra.</div>
+        {% endif %}
+    </div>
+
+
+{% endblock %}

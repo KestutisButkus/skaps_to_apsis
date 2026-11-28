@@ -1,0 +1,34 @@
+# Byte-compiled
+__pycache__/
+*.py[cod]
+
+# Translations
+*.mo
+*.pot
+
+# Logs, dumps & local state
+*.log
+nohup.out
+*.sqlite3
+*.sqlite3-journal
+*.json
+!package.json
+!package-lock.json
+*.sql
+
+# Django & local settings
+local_settings.py
+skaps_project/settings_local.py
+skaps_project/settings_local_backup.py
+skaps/migrations/all/
+static_files/
+
+# Virtual environments & IDE
+venv/
+.venv/
+.idea/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example

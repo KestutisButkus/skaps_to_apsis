@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% if messages %}
+<div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% block content %}
+<h2 class="text-primary">Pridėti naują periodą</h2>
+
+{% if not selected_year %}
+<p>Pasirinkite metus:</p>
+
+<div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+    {% for y in years %}
+    {% if y.is_full %}
+    <button class="btn btn-light text-secondary my-2 w-100" disabled>
+        {{ y.year }} (12/12)
+    </button>
+    {% else %}
+    <a href="?year={{ y.year }}&group_id={{ group_id }}&customer_id={{ customer_id }}"
+       class="btn btn-primary my-2 w-100" role="button">
+        {{ y.year }}
+    </a>
+    {% endif %}
+    {% endfor %}
+</div>
+
+
+{% else %}
+
+<p>Metai: <strong>{{ selected_year }}</strong>. Pasirinkite mėnesį:</p>
+
+<a href="?group_id={{ group_id }}&customer_id={{ customer_id }}"
+   class="btn btn-light border mb-3">Grįžti į metų pasirinkimą</a>
+
+<div class="d-flex flex-column align-items-center mx-auto" style="max-width: 200px;">
+
+    {% for month, exists in months %}
+    {% if exists %}
+    <button class="btn btn-light text-secondary my-2 w-100" disabled>
+        {{ month }} (jau sukurtas)
+    </button>
+    {% else %}
+    <form method="post" class="w-100">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ selected_year }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <button type="submit" class="btn btn-primary w-100 my-2">
+            {{ month }}
+        </button>
+    </form>
+    {% endif %}
+    {% endfor %}
+
+</div>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Sukurti kainas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3 class="text-secondary mb-4">Grupė: <strong>{{ group.customers_group_name }}</strong></h3>
+
+    {% if years %}
+    <h5 class="mb-3">Pasirinkite periodo metus:</h5>
+    <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+        {% for year, all_priced in years %}
+            {% if all_priced %}
+                <button class="btn btn-secondary my-2 w-100" disabled>
+                    {{ year }} (visiems periodams kainos sukurtos)
+                </button>
+            {% else %}
+                <a href="?year={{ year }}" class="btn btn-primary my-2 w-100">
+                    {{ year }}
+                </a>
+            {% endif %}
+        {% endfor %}
+        <a href="{% url 'prices_list' group.id %}" class="btn btn-secondary mt-4">Atšaukti</a>
+    </div>
+
+{% elif months %}
+    <h5 class="mb-3">Metai: <strong>{{ selected_year }}</strong>. Pasirinkite mėnesį:</h5>
+    <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+        <a href="{% url 'prices_create' group.id %}" class="btn btn-secondary mb-2">Grįžti į metų pasirinkimą</a>
+        {% for month, has_prices in months %}
+            {% if has_prices %}
+                <button class="btn btn-secondary my-2 w-100" disabled>
+                    {{ month }} (kainos jau sukurtos)
+                </button>
+            {% else %}
+                <a href="?year={{ selected_year }}&month={{ month }}" class="btn btn-primary my-2 w-100">
+                    {{ month }}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% elif period %}
+        <!-- Kainų įvedimo forma -->
+        <div class="alert alert-info mb-3 py-3 d-flex justify-content-between align-items-center" style="max-width: 500px; font-size: 0.75rem;">
+            <div>
+                <h6 class="mb-0">Pasirinktas periodas: <strong>{{ period.year }}-{{ period.month }}</strong></h6>
+            </div>
+            <a href="{% url 'prices_create' group.id %}" class="btn btn-sm btn-info">Keisti periodą</a>
+        </div>
+
+        {% if existing_prices %}
+            <div class="alert alert-warning" style="max-width: 500px;">
+                Šiam periodui kainos jau yra nustatytos.
+                <a href="{% url 'prices_edit' existing_prices.id %}" class="btn btn-sm btn-warning">Redaguoti</a>
+            </div>
+        {% else %}
+            <form method="post" action="?year={{ period.year }}&month={{ period.month }}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="{{ form.kwh_price.id_for_label }}" class="form-label">{{ form.kwh_price.label }}</label>
+                    {% render_field form.kwh_price class="form-control" %}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ form.price_service.id_for_label }}" class="form-label">{{ form.price_service.label }}</label>
+                    {% render_field form.price_service class="form-control" %}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ form.price_additional.id_for_label }}" class="form-label">{{ form.price_additional.label }}</label>
+                    {% render_field form.price_additional class="form-control" %}
+                </div>
+                <button type="submit" class="btn btn-primary">Išsaugoti</button>
+                <a href="{% url 'prices_list' group.id %}" class="btn btn-secondary">Atšaukti</a>
+            </form>
+        {% endif %}
+
+    {% else %}
+        <div class="alert alert-info">
+            Periodų nerasta. <a href="{% url 'add_period' %}">Galite pridėti naują periodą</a>.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

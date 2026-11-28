@@ -1,0 +1,335 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <title>Sąskaita {{ order.invoice_number }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link id="themeStylesheet" rel="stylesheet"
+          href="{% if saved_theme %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/{{ saved_theme }}/bootstrap.min.css{% else %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/cerulean/bootstrap.min.css{% endif %}">
+
+    <style>
+        @font-face {
+            font-family: 'RobotoCondensed';
+            src: url("{% static 'skaps/fonts/RobotoCondensed-Regular.ttf' %}") format('truetype');
+        }
+
+        * {
+            font-family: 'RobotoCondensed', sans-serif !important;
+        }
+
+        @media print {
+            .col-md-6 {
+                width: 50% !important;
+                flex: 0 0 50% !important;
+                max-width: 50% !important;
+            }
+
+            .bg-secondary, .bg-primary {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            #toolbar {
+                display: none !important;
+            }
+
+            .pay-btn {
+                display: none !important;
+            }
+
+            body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .bg-light {
+                background: #fff !important;
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+
+    </style>
+</head>
+<body style="background-color: #2b3035;">
+<script>
+    const savedTheme = localStorage.getItem('selectedTheme') || 'cerulean';
+    const bootswatchBase = "https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist";
+    const baseBootstrapHref = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css";
+    const href = (savedTheme === 'default') ? baseBootstrapHref : `${bootswatchBase}/${savedTheme}/bootstrap.min.css`;
+    document.getElementById('themeStylesheet').href = href;
+</script>
+
+<div class="container" style="max-width: 720px;">
+
+    <div id="toolbar" class="d-flex justify-content-end gap-2 my-2">
+        {% if is_group_owner %}
+        <button id="btn-png" onclick="exportPng()" class="btn btn-primary btn-sm">PNG</button>
+        {% endif %}
+        <button onclick="window.print()" class="btn btn-light btn-sm">Spausdinti</button>
+    </div>
+
+    <div id="invoice" class="entity-card shadow rounded overflow-hidden" style="background-color: #fff;">
+
+        <div class="row g-0">
+            <div class="col-8 text-bg-info border-bottom p-4">
+                <h1 class="h5 fw-bold mb-1">SĄSKAITA FAKTŪRA</h1>
+                <p class="small mb-0 opacity-75">Paslaugų apskaita • Nr. {{ order.invoice_number }}</p>
+            </div>
+            <div class="col-4 text-bg-primary d-flex flex-column align-items-center justify-content-center text-center border-bottom  p-3">
+                <span class="small text-uppercase opacity-75">Mokėti</span>
+                <strong class="fs-3">
+                    {% if order.pay < 0 %}0,00 €{% else %}{{ order.pay|floatformat:2 }} €{% endif %}
+                </strong>
+            </div>
+        </div>
+
+        <div class="row g-0 text-bg-light border-bottom">
+            <div class="col border-end px-3 py-2">
+                <div class="text-muted small">{% if order.customer %}Klientas{% else %}Grupė{% endif %}</div>
+                <div class="fw-semibold">
+                    {% if order.customer %}{{ order.customer.customer_name }}{% else %}
+                    {{ order.customers_group.customers_group_name }}{% endif %}
+                    {% if order.customer %}
+                    <div class="text-muted small fw-normal">{{ order.customers_group.customers_group_name }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col border-end px-3 py-2">
+                <div class="text-muted small">Laikotarpis</div>
+                <div class="fw-semibold">{{ order.period }}</div>
+            </div>
+            <div class="col px-3 py-2">
+                <div class="text-muted small">Apmokėti iki</div>
+                <div class="fw-semibold small">{{ due_date }}</div>
+            </div>
+        </div>
+
+        <div id="chart" class="p-4 border-bottom">
+            <p class="text-muted small mb-3">12 mėnesių sąnaudų istorija (kWh)</p>
+            <div class="d-flex align-items-center justify-content-center gap-2 mx-auto"
+                 style="height: 180px; max-width: 400px;">
+                {% for label, item in data.items %}
+                <div class="d-flex flex-column align-items-center justify-content-end h-100"
+                     style="width: 28px;">
+                    <small class="text-muted" style="font-size: 9px;">
+                        {% if item.value > 0 %}{{ item.value }} {% else %}0{% endif %}</small>
+                    <div class="w-100 rounded-top {% if forloop.last %}bg-success{% elif item.value > 0 %}bg-success bg-opacity-75{% else %}bg-success bg-opacity-25{% endif %}"
+                         style="height: {{ item.height }}px;"></div>
+                    <small class="text-muted text-center lh-1 mt-1"
+                           style="font-size: 9px;">{{ item.year|slice:"2:" }}<br>{{ item.month }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row g-0 border-bottom">
+            <div class="col-12 col-md-6 p-4">
+                <h3 class="small fw-bold text-uppercase text-muted border-bottom mb-3">
+                    Skaitiklio duomenys</h3>
+                <table class="table table-hover small py-0" style="font-size: 12px">
+                    <tr>
+                        <td class="text-muted ps-0">Laikotarpis</td>
+                        <td class="text-end fw-medium pe-0">{{ order.period }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Pradinis rodmuo</td>
+                        <td class="text-end fw-medium pe-0">{{ order.previous_kwh_data }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Galutinis rodmuo</td>
+                        <td class="text-end fw-medium pe-0">{{ order.new_kwh_data }}</td>
+                    </tr>
+                    <tr class="text-primary fw-bold">
+                        <td class="ps-0">Sunaudota (kWh)</td>
+                        <td class="text-end pe-0">{{ order.kwh_difference }}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-12 col-md-6 p-4">
+                <h3 class="small fw-bold text-uppercase text-muted border-bottom mb-3">
+                    Kainos ir mokesčiai</h3>
+                <table class="table table-hover small py-0" style="font-size: 12px">
+                    <tr>
+                        <td class="text-muted ps-0">kWh kaina</td>
+                        <td class="text-end fw-medium pe-0">{{ order.kwh_price|floatformat:4 }} €</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Sunaudota suma</td>
+                        <td class="text-end fw-medium pe-0">{{ order.total_kwh_price|floatformat:2 }} €</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Paslaugos mokestis</td>
+                        <td class="text-end fw-medium pe-0">{{ order.price_service|floatformat:2 }} €</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Bendra suma</td>
+                        <td class="text-end fw-medium pe-0">{{ order.total_price|floatformat:2 }} €</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted ps-0">Balansas</td>
+                        {% if order.balance and order.balance > 0 %}
+                        <td class="text-danger text-end fw-medium pe-0">-{{ order.balance|floatformat:2 }} €</td>
+                        {% elif order.balance and order.balance < 0 %}
+                        <td class="text-success text-end fw-medium pe-0">+{{ order.balance|abs|floatformat:2 }} €</td>
+                        {% else %}
+                        <td class="text-end fw-medium pe-0">0,00 €</td>
+                        {% endif %}
+                    </tr>
+                    <tr class="text-primary fw-bold">
+                        <td class="ps-0">Mokėti</td>
+                        <td class="text-end pe-0">{% if order.pay < 0 %}0,00 €{% else %}{{ order.pay|floatformat:2 }}
+                            €{% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if order.customers_group.accounts.exists %}
+        <div class="p-4 border-bottom">
+            <p class="text-muted small mb-2">Banko sąskaitos</p>
+            <table class="table table-sm table-borderless mb-0 small d-none d-sm-table">
+                <thead>
+                <tr>
+                    <th class="text-muted fw-normal ps-0">Bankas</th>
+                    <th class="text-muted fw-normal">Sąskaitos numeris</th>
+                    <th class="text-muted fw-normal pe-0">Gavėjas</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for account in order.customers_group.accounts.all %}
+                <tr>
+                    <td class="ps-0 fw-medium">{{ account.bank_name }}</td>
+                    <td class="fw-medium">{{ account.account_number|format_iban }}</td>
+                    <td class="pe-0 fw-medium">{{ account.account_owner }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="d-flex flex-column gap-2 d-sm-none">
+                {% for account in order.customers_group.accounts.all %}
+                <div class="entity-card mb-2">
+                    <div class="card-body py-2 px-3 small">
+                        <div class="d-flex justify-content-between border-bottom border-light pb-1 mb-1">
+                            <span class="text-muted">Bankas</span>
+                            <span class="fw-semibold text-end">{{ account.bank_name }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between border-bottom border-light pb-1 mb-1">
+                            <span class="text-muted">Sąskaitos nr.</span>
+                            <span class="fw-semibold text-break text-end ms-2">{{ account.account_number|format_iban }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Gavėjas</span>
+                            <span class="fw-semibold text-end ms-2">{{ account.account_owner }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if is_superuser and order.pay > 0 %}
+        <div class="pay-btn p-4 text-center border-bottom">
+            <a href="{% url 'pay' order.id %}" class="btn btn-success px-5">Apmokėti internetu</a>
+        </div>
+        {% endif %}
+
+        <div class="card-footer text-center text-muted small bg-light mb-4 py-4">
+            Sąskaita sugeneruota automatiškai. Kilus klausimams — kreipkitės į paslaugų
+            tiekėją: {{ order.customers_group.customers_group_email }}
+        </div>
+
+    </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+    async function exportPng() {
+        const btn = document.getElementById('btn-png');
+        btn.disabled = true;
+        btn.textContent = 'Generuojama...';
+
+        try {
+            const canvas = await html2canvas(document.getElementById('invoice'), {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                onclone: doc => {
+                    const pb = doc.querySelector('.pay-btn');
+                    if (pb) pb.style.display = 'none';
+
+                    const inv = doc.getElementById('invoice');
+                    const scaleFactor = 1.1;
+
+                    inv.querySelectorAll('.col-md-6').forEach(el => {
+                        el.style.setProperty('width', '100%', 'important');
+                        el.style.setProperty('flex', '0 0 100%', 'important');
+                        el.style.setProperty('max-width', '100%', 'important');
+                    });
+
+                    inv.querySelectorAll('*').forEach(el => {
+                        const currentSize = window.getComputedStyle(el).fontSize;
+                        if (currentSize && currentSize !== '0px') {
+                            const newSize = parseFloat(currentSize) * scaleFactor;
+                            el.style.setProperty('font-size', newSize + 'px', 'important');
+                        }
+                    });
+
+                    const chartContainer = doc.querySelector('#chart .d-flex.mx-auto');
+                    if (chartContainer) {
+                        chartContainer.style.setProperty('height', '190px', 'important');
+                        chartContainer.style.setProperty('max-width', '600px', 'important');
+                    }
+
+                    inv.style.width = '640px';
+                }
+            });
+
+            const w = 960, h = Math.round(canvas.height * 960 / canvas.width);
+            const out = document.createElement('canvas');
+            out.width = w;
+            out.height = h;
+            const ctx = out.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(canvas, 0, 0, w, h);
+
+            const a = document.createElement('a');
+            const name = "{{ order.customer.customer_name|default:order.customers_group.customers_group_name }}".replace(/\s+/g, '_');
+            a.download = `saskaita_${name}_{{ order.invoice_number }}.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+        } catch (e) {
+            console.error('Klaida generuojant PNG:', e);
+            const errDiv = document.createElement('div');
+            errDiv.className = 'alert alert-danger position-fixed top-0 start-50 translate-middle-x mt-3 shadow';
+            errDiv.textContent = 'Klaida generuojant PNG failą.';
+            document.body.appendChild(errDiv);
+            setTimeout(() => errDiv.remove(), 4000);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'PNG';
+        }
+    }
+</script>
+</body>
+</html>

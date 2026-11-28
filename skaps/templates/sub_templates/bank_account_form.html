@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if account %}Redaguoti banko sąskaitą{% else %}Sukurti banko sąskaitą{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3>{% if account %}Redaguoti banko sąskaitą{% else %}Sukurti banko sąskaitą{% endif %}</h3>
+    <form method="post">
+        {% csrf_token %}
+        {% if group_id %}
+        <input type="hidden" name="group_id" value="{{ group_id }}">
+        {% endif %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Išsaugoti</button>
+        <a href="{% if group_id %}{% url 'bank_account_list' group_id %}{% else %}{% url 'customers_group_list' %}{% endif %}" class="btn btn-secondary">Atšaukti</a>
+    </form>
+</div>
+{% endblock %}

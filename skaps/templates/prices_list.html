@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Periodų kainos{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-secondary mb-0">"{{ group.customers_group_name }}" grupės kainos</h2>
+        <div>
+            <a href="{% url 'customers_list' group.id %}" class="btn btn-secondary">← Grįžti</a>
+        </div>
+    </div>
+    <a href="{% url 'prices_create' group.id %}" class="btn btn-sm btn-primary mb-4">Sukurti naujas kainas</a>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for price in prices %}
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Periodas: {{ price.period }}</h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text mb-1">Kaina už kWh: <strong>{{ price.kwh_price }} €</strong></p>
+                    <p class="card-text mb-1">Paslaugų kaina: <strong>{{ price.price_service }} €</strong></p>
+                    <p class="card-text mb-1">Papildoma kaina: <strong>{{ price.price_additional }} €</strong></p>
+                    <a href="{% url 'prices_edit' price.pk %}" class="btn btn-sm btn-info mt-2">Redaguoti</a>
+                    <a href="{% url 'prices_delete' price.pk %}" class="btn btn-sm btn-danger mt-2">Ištrinti</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

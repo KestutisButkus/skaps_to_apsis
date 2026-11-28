@@ -1,0 +1,28 @@
+<div class="card shadow-sm mt-3 border-0">
+  <div class="card-header border-0">
+    <strong>Grupės: {{ group.customers_group_name }} 12 mėnesių sąnaudų istorija</strong>
+  </div>
+  <div class="card-body pt-3 pb-2">
+    <div class="d-flex align-items-end justify-content-center gap-2 flex-wrap"
+         style="max-width: 600px; height: 180px; margin: 0 auto;">
+      {% for label, item in data.items %}
+      <div class="text-center" style="flex: 1 1 auto; max-width: 30px;">
+        <small class="d-block mb-1" style="font-size: 0.75rem; line-height: 1;">
+          {% if item.value < 1 %}
+            <i class="bi bi-slash-circle"></i>
+          {% else %}
+            {{ item.value }}
+          {% endif %}
+        </small>
+        <div class="progress" style="height: {{ item.height }}px; width: 100%; background-color: #e9ecef;">
+          <div class="progress-bar {% if item.value > 0 %}bg-warning{% else %}bg-secondary{% endif %}"
+               role="progressbar"
+               style="height: 100%; width: 100%;"
+               title="{{ item.value }} kWh"></div>
+        </div>
+        <small class="d-block mt-1" style="font-size: 0.75rem; line-height: 1;">{{ item.year|slice:"2:" }}<br>{{ item.month }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>

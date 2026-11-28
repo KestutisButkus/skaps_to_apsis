@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Patvirtinti ištrynimą{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="card border-danger shadow-sm">
+        <div class="card-body">
+            <h4 class="text-danger mb-3">Ar tikrai norite ištrinti?</h4>
+
+            {% if customer %}
+                <p>Klientą: <strong>{{ customer.customer_name }}</strong></p>
+                {% if confirm_stage == 1 %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="confirm_stage" value="2">
+                        <button type="submit" class="btn btn-sm btn-danger">Patvirtinti ištrynimą</button>
+                        <a href="{% url 'customer_view' customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    </form>
+                {% else %}
+                    <p>Iš viso bus ištrinta:</p>
+                    <ul>
+                        <li>{{ related.customer_data }} įrašų iš <strong>CustomerData</strong></li>
+                        <li>{{ related.payments }} įrašų iš <strong>Payments</strong></li>
+                        <li>{{ related.orders }} įrašų iš <strong>Orders</strong></li>
+                    </ul>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="confirm_stage" value="3">
+                        <button type="submit" class="btn btn-sm btn-danger">Taip, viską ištrinti</button>
+                        <a href="{% url 'customer_view' customer.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    </form>
+                {% endif %}
+
+            {% elif group %}
+                <p>Grupę: <strong>{{ group.customers_group_name }}</strong></p>
+                {% if confirm_stage == 1 %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="confirm_stage" value="2">
+                        <button type="submit" class="btn btn-sm btn-danger">Patvirtinti ištrynimą</button>
+                        <a href="{% url 'customers_group_list' %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    </form>
+                {% else %}
+                    <p>Ištrynus grupę bus pašalinta:</p>
+                    <ul>
+                        <li>{{ related.customers }} klientų</li>
+                        <li>{{ related.customer_data }} įrašų iš <strong>CustomerData</strong></li>
+                        <li>{{ related.customers_group_data }} įrašų iš <strong>CustomersGroupData</strong></li>
+                        <li>{{ related.prices }} įrašų iš <strong>Prices</strong></li>
+                    </ul>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="confirm_stage" value="3">
+                        <button type="submit" class="btn btn-sm btn-danger">Taip, viską ištrinti</button>
+                        <a href="{% url 'customers_group_list' %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+                    </form>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

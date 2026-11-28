@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupių sąskaitų sąrašas{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h4 class="text-primary mb-4">Visų grupių sąrašas su priskirtomis banko sąskaitomis</h4>
+
+    {% if groups %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="thead-dark">
+            <tr>
+                <th scope="col">Grupės pavadinimas</th>
+                <th scope="col">Priskirtos sąskaitos</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for group in groups %}
+            <tr>
+                <td>{{ group.customers_group_name }}</td>
+                <td>
+                    {% if group.accounts.all %}
+                    <ul class="list-unstyled mb-0" style="font-size: 0.7rem;">
+                        {% for account in group.accounts.all %}
+                        <li>
+                            Nr: {{ forloop.counter }},
+                            Bankas: {{ account.bank_name }},
+                            Sąskaitos numeris: {{ account.account_number }},
+                            Savininkas: {{ account.account_owner|default:"Nenurodyta" }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <span class="text-muted">Banko sąskaitos nepriskirtos.</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        Grupės nerastos.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

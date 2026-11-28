@@ -1,0 +1,45 @@
+<h5 class="text-info px-5">Kainos peržiūra</h5>
+
+<div class="row my-0 px-5">
+    <div class="kwh-info w-100" style="font-size: clamp(0.85rem, 1.1vw, 1rem);">
+        <div class="d-flex justify-content-between mt-4" style="white-space: nowrap;">
+            <p class="d-flex justify-content-between mb-0">
+                Ankstesni duomenys&nbsp;
+                (<span class="text-info">{{ prev_kwh_date|date:"Y-m-d" }}</span>):
+            </p>
+            <span>{{ prev_kwh }} kWh</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-0" style="white-space: nowrap;">
+            Nauji duomenys:
+            <span>{{ new_kwh }} kWh</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2" style="white-space: nowrap;">
+            Skirtumas:
+            <span>{{ kwh_diff }} kWh</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-0" style="white-space: nowrap;">
+            Kaina už kWh:
+            <span>{{ total_kwh_price|floatformat:2 }} €</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-0" style="white-space: nowrap;">
+            Paslaugų kaina:
+            <span>{{ price_service|floatformat:2 }} €</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-4" style="white-space: nowrap;">
+            Papildoma kaina:
+            <span>{{ price_additional|floatformat:2 }} €</span>
+        </div>
+
+        <hr class="my-2">
+
+        <div class="d-flex justify-content-between fw-bold my-4 fs-5" style="white-space: nowrap;">
+            Bendra kaina:
+            <span class="text-success fs-4">{{ total_price|floatformat:2 }} €</span>
+        </div>
+    </div>
+</div>

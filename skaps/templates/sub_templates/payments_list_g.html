@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Kliento mokėjimai{% endblock %}
+
+{% block content %}
+    <div class="text-end my-3">
+        <a href="{% url 'customers_list' group_id=group.id %}"
+           class="btn btn-secondary">← Grįžti</a>
+    </div>
+    <div class="card shadow-sm mt-4" id="group-payments-table">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong class="mb-0">Grupės: {{ group.customers_group_name }} mokėjimų sąrašas</strong>
+            <a href="{% url 'add_payment_group' group.id %}" class="btn btn-sm btn-success btn-sm">
+                Pridėti mokėjimą
+            </a>
+        </div>
+        <div class="card-body p-0 table-wrapper">
+            {% if group_payments %}
+                <table class="table table-sm table-striped mb-0 table-small">
+                    <thead class="table-light sticky-header">
+                    <tr>
+                        <th>Data</th>
+                        <th>Suma</th>
+                        <th>Tipas</th>
+                        <th>Įrašo data</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for payment in group_payments %}
+                        <tr>
+                            <td>{{ payment.payment_date|date:"Y-m-d" }}</td>
+                            <td>{{ payment.paid|floatformat:2 }} €</td>
+                            <td>{{ payment.get_paid_type_display }}</td>
+                            <td>{{ payment.created_at|date:"Y-m-d" }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <nav class="mt-2">
+                    <ul class="pagination pagination-sm justify-content-center mb-2">
+                        {% if group_payments.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page_payments={{ group_payments.previous_page_number }}#group-payments-table">Ankstesnis</a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Puslapis {{ group_payments.number }} iš {{ group_payments.paginator.num_pages }}</span>
+                        </li>
+                        {% if group_payments.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page_payments={{ group_payments.next_page_number }}#group-payments-table">Kitas</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                </div>
+            {% else %}
+                <div class="text-muted small p-2">Mokėjimų nėra.</div>
+            {% endif %}
+
+    </div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 400px;">
+    <h4 class="mb-4">
+        Pridėti mokėjimą
+        {% if customer %} klientui: {{ customer.name }}{% elif group %} grupei: {{ group.name }}{% endif %}
+    </h4>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+            {{ form.payment_date.label_tag }}
+            {{ form.payment_date }}
+            {% if form.payment_date.errors %}
+            <div class="text-danger small">{{ form.payment_date.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            {{ form.paid.label_tag }}
+            {{ form.paid }}
+            {% if form.paid.errors %}
+            <div class="text-danger small">{{ form.paid.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.paid_type.label_tag }}
+            {{ form.paid_type }}
+            {% if form.paid_type.errors %}
+            <div class="text-danger small">{{ form.paid_type.errors }}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-sm btn-primary">Pridėti mokėjimą</button>
+        <a href="{% if customer %}{% url 'customer_view' customer.id %}{% elif group %}{% url 'customers_list' group.id %}{% else %}#{% endif %}"
+           class="btn btn-sm btn-secondary ms-2">Atšaukti</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupės banko sąskaitos{% endblock %}
+
+{% block content %}
+
+    {% load custom_filters %}
+
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">"{{ group.customers_group_name }}" grupės banko sąskaitos</h3>
+            <div>
+                <a href="{% url 'customers_list' group.id %}" class="btn btn-secondary">← Grįžti</a>
+            </div>
+        </div>
+
+        <h4>Priskirtos sąskaitos</h4>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for account in group_accounts %}
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">{{ account.bank_name }}</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">{{ account.account_number|format_iban }}</p>
+                            <h6 class="text-end text-secondary mx-4">{{ account.account_owner }}</h6>
+                            <a href="{% url 'bank_account_edit' group.id account.id %}" class="btn btn-sm btn-info">Redaguoti</a>
+                            <form method="post" action="{% url 'disassociate_bank_account' group.id account.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="disassociate">
+                                <button type="submit" class="btn btn-sm btn-warning">Atsieti</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p>Šiai grupei nepriskirta jokia banko sąskaita.</p>
+            {% endfor %}
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">Galimos susieti sąskaitos</h3>
+            <div>
+                <a href="{% url 'bank_account_create' group.id %}" class="btn btn-success">Pridėti naują sąskaitą</a>
+            </div>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for account in other_accounts %}
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">{{ account.bank_name }}</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">{{ account.account_number|format_iban }}</p>
+                            <h6 class="text-end text-secondary mx-4">{{ account.account_owner }}</h6>
+                            <a href="{% url 'bank_account_edit' group.id account.id %}" class="btn btn-sm btn-info">Redaguoti</a>
+                            <a href="{% url 'bank_account_delete' group.id account.id %}" class="btn btn-sm btn-danger">Ištrinti</a>
+                            <form method="post" action="{% url 'associate_bank_account' group.id account.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="associate">
+                                <button type="submit" class="btn btn-sm btn-success">Susieti</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p>Nėra laisvų banko sąskaitų, kurias būtų galima susieti.</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

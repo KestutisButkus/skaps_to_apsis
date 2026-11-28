@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}Grupių sąrašas{% endblock %}
+
+{% block content %}
+
+    <div class="card border-0">
+        <div class=" card-header border-0 fs-4">Grupių sąrašas</div>
+        <div class="card-body py-4">
+            <div class="row row-cols-xxl-6 row-cols-xl-5 row-cols-lg-4 row-cols-md-3 row-cols-sm-2 row-cols-1 g-2">
+                {% for group in groups %}
+                    <div class="col">
+                        <a href="{% url 'customers_list' group.id %}" class="text-decoration-none text-dark">
+                            <div class="card group-card border-0 shadow h-100">
+                                <div class="card-header border-0">
+                                    <h6 class="card-title text-center mb-1">
+                                        <strong>{{ group.customers_group_name }}</strong></h6>
+                                </div>
+                                <div class="card-body card-compact">
+                                    <p class="card-text mb-0">
+                                        <small>Skaitiklio ID: {{ group.customers_group_kwh_meter_id }}</small><br>
+                                        <small>Tipas: {{ group.customers_group_meter_type }}</small><br>
+                                        <small>Balansas:
+                                            {% if group.customers_group_balance > 0 %}
+                                                <span class="text-danger">-{{ group.customers_group_balance|floatformat:2 }} € (Skola)</span>
+                                            {% elif group.customers_group_balance < 0 %}
+                                                <span class="text-success">{{ group.customers_group_balance|abs|floatformat:2 }} € (Permoka)</span>
+                                            {% else %}
+                                                <span>{{ group.customers_group_balance|floatformat:2 }} €</span>
+                                            {% endif %}
+                                        </small>
+                                    </p>
+                                </div>
+                                <div class="card-footer bg-light card-footer-compact small d-flex justify-content-between">
+                                    <small class="text-muted">Nariai: {{ group.customers.count }}</small>
+                                    {% if group.created_by %}
+                                        <small class="text-muted">Valdytojas: {{ group.created_by.username }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                {% endfor %}
+
+                <!-- Naujos grupės kortelė -->
+                <div class="col">
+                    <a href="{% url 'group_create' %}" class="text-decoration-none text-dark">
+                        <div class="card add-card shadow-lg h-100 d-flex flex-column" style="border: none">
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center flex-grow-1">
+                                <h1 class="card-title mb-1"><i class="bi bi-folder-plus"></i></h1>
+                                <p class="card-text text-center mb-0">Sukurti naują grupę</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            {% if not groups %}
+                <div class="alert alert-info mt-3">Grupių dar nėra.</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

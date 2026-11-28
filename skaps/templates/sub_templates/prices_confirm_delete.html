@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Ištrinti kainas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3>Ar tikrai norite ištrinti kainas periodui {{ price.period }}?</h3>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Taip, ištrinti</button>
+        <a href="{% url 'prices_list' group.id %}" class="btn btn-secondary">Ne, atšaukti</a>
+    </form>
+</div>
+{% endblock %}

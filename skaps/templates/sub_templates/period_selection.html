@@ -1,0 +1,53 @@
+<form method="get" class="mb-3">
+    {{ form.year.label_tag }} {{ form.year }}
+    {{ form.month.label_tag }} {{ form.month }}
+    <button type="submit" class="btn btn-sm btn-primary">Pasirinkti periodą</button>
+</form>
+
+{% if period %}
+<div class="alert alert-info">Pasirinktas periodas: {{ period.year }}-{{ period.month }}</div>
+{% if prices %}
+<ul>
+    <li>Kaina už kWh: {{ prices.kwh_price }}</li>
+    <li>Paslaugos kaina: {{ prices.price_service }}</li>
+    <li>Papildoma kaina: {{ prices.price_additional }}</li>
+</ul>
+{% endif %}
+{% endif %}
+
+{% if period %}
+<form method="post">
+    {% csrf_token %}
+    {% if previous_entry %}
+        <div>
+            <label>Seni rodmenys (kWh):</label>
+            <input type="text" value="{{ previous_entry.customer_new_kwh_data|default:previous_entry.customers_group_new_kwh_data }}" readonly>
+        </div>
+    {% else %}
+        <div>
+            <label>Seni rodmenys (kWh):</label>
+            <input type="text" name="old_kwh">
+        </div>
+    {% endif %}
+
+    <div>
+        <label>Nauji rodmenys (kWh):</label>
+        <input type="number" name="new_kwh">
+    </div>
+
+    <button type="submit" class="btn btn-sm btn-success">Skaičiuoti</button>
+</form>
+{% endif %}
+
+{% if preview_data %}
+<div class="mt-3">
+    <h5>Skaičiavimai:</h5>
+    <ul>
+        <li>Skirtumas: {{ preview_data.diff }} kWh</li>
+        <li>Kaina už kWh: {{ preview_data.total_kwh_price }}</li>
+        <li>Paslauga: {{ preview_data.service_price }}</li>
+        <li>Papildoma: {{ preview_data.additional }}</li>
+        <li><strong>Galutinė suma: {{ preview_data.total_price }}</strong></li>
+    </ul>
+</div>
+{% endif %}

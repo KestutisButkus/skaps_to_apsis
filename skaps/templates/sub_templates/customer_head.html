@@ -1,0 +1,74 @@
+{% load custom_filters %}
+<div class="card shadow-sm rounded-3 mb-3 p-0 overflow-hidden" style="border: none">
+    <div class="card-header p-0">
+        <div class="d-flex">
+            <!-- Kairėje: vertikalus grįžimo mygtukas -->
+        {% if not is_group_user %}
+            <a href="{% url 'customers_list' group_id=customer.customers_group.id %}"
+               class="btn btn-primary d-flex flex-column justify-content-center align-items-center rounded-0 border-0 px-3"
+               style="min-width: 80px; border-top-left-radius: 0.375rem;"
+               title="Grįžti į klientų sąrašą">
+                <i class="bi bi-chevron-left fs-5"></i>
+                <span class="small">Grįžti</span>
+            </a>
+        {% endif %}
+
+            <!-- Dešinėje: turinys -->
+            <div class="flex-grow-1">
+                <!-- Pirmoji eilutė: Sukurti vartotoją arba vartotojo info -->
+                <div class="d-flex justify-content-end align-items-center px-3 pt-2">
+                    {% if not is_group_user and not customer.user %}
+                    <a href="{% url 'create_customer_account' group.id customer.id %}"
+                       class="btn btn-outline-secondary btn-sm">
+                        Sukurti vartotoją
+                    </a>
+                    {% else %}
+                    <p class="text-muted small mb-0">
+                        Vartotojas: <strong>{{ customer.user }}</strong>
+                    </p>
+                    {% endif %}
+                </div>
+
+                <!-- Antroji eilutė: Kliento vardas -->
+                <h4 class="text-info m-0 px-5 py-3">{{ customer.customer_name }}</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kortelės body: likusi informacija -->
+    <div class="row g-2">
+        <div class="col-12 col-md-6 m-0 p-4">
+            <p class="mb-0"><strong>Skaitiklio ID:</strong> {{ customer.customer_kwh_meter_id }}</p>
+            <p class="mb-0"><strong>Tipas:</strong> {{ customer.get_customer_meter_type_display }}</p>
+            {% if customer_data %}
+            <p class="mb-0"><strong>Ankstesni duomenys:</strong> {{ customer_data.customer_previous_kwh_data }}</p>
+            <p class="mb-0"><strong>Nauji duomenys:</strong> {{ customer_data.customer_new_kwh_data }}</p>
+            {% else %}
+            <p class="mb-0 text-muted"><strong>Skaitiklio rodmuo:</strong> Duomenų nėra.</p>
+            {% endif %}
+            <p class="mb-0"><strong>Sukurta:</strong> {{ customer.created_at|date:"Y-m-d H:i" }}</p>
+        </div>
+        <div class="col-12 col-md-6 border-start d-flex flex-column justify-content-center">
+            <p class="mb-2 px-3"><strong>Balansas:</strong>
+                {% if customer.customer_balance > 0 %}
+                <span class="badge bg-danger mx-4 fs-6">-{{ customer.customer_balance|floatformat:2 }} € (Skola)</span>
+                {% elif customer.customer_balance < 0 %}
+                <span class="badge bg-success fs-6">{{ customer.customer_balance|abs|floatformat:2 }} € (Permoka)</span>
+                {% else %}
+                <span class="badge bg-secondary fs-6">{{ customer.customer_balance|floatformat:2 }} €</span>
+                {% endif %}
+            </p>
+            {% if not is_group_user %}
+            <div class="d-flex flex-wrap gap-2 px-3 my-2">
+                <a href="{% url 'add_customer_data' group.id customer.id %}"
+                   class="btn btn-secondary btn-sm flex-grow-1 flex-md-auto">Pridėti duomenis</a>
+                <a href="{% url 'customer_edit' customer_id=customer.id %}"
+                   class="btn btn-secondary btn-sm flex-grow-1 flex-md-auto">Redaguoti</a>
+                <a href="{% url 'customer_delete' customer.id %}"
+                   class="btn btn-danger btn-sm flex-grow-1 flex-md-auto">Ištrinti</a>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>

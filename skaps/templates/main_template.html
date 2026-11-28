@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupės vartotojai{% endblock %}
+
+{% block content %}
+
+    <style>
+        p, td, th {
+            font-size: 9pt;
+        }
+    </style>
+
+    <div class="container">
+        <h2 class="mt-4 mb-4 text-primary">Klientų Valdymas</h2>
+
+        {% if view_type == 'groups' %}
+            <h4>Klientų Grupės</h4>
+            <ul class="list-group">
+                {% for group in groups %}
+                    <li class="btn btn-light my-1">
+                        <a href="{% url 'excel_customers' group.id %}">{{ group.customers_group_name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+
+        {% elif view_type == 'customers' %}
+            <h4>{{ group.customers_group_name }} – Klientai</h4>
+            <a href="{% url 'excel_groups' %}" class="btn btn-primary my-3">Atgal į grupes</a>
+            <ul class="list-group">
+                {% for customer in customers %}
+                    <li class="list-group-item">
+                        <a href="{% url 'excel_customer_detail' customer.id %}">{{ customer.customer_name }}</a>
+                        – Balansas: {{ customer.customer_balance }}
+                    </li>
+                {% endfor %}
+            </ul>
+
+        {% elif view_type == 'customer_detail' %}
+            <h4 class="text-primary">{{ customer.customer_name }}</h4>
+            <p>Balansas: {{ customer.customer_balance }}</p>
+            <h5>Kliento sąskaitos</h5>
+            <ul class="list-group">
+                {% for item in customer_data %}
+                    <li class="list-group-item">
+                        Laikotarpis: {{ item.period }} –
+                        Ankstesni duomenys: {{ item.previous }} –
+                        Naujieji duomenys: {{ item.new }}
+                        {% if item.price %}
+                            – kWh kaina: {{ item.price.kwh_price }}
+                            – Paslaugos mokestis: {{ item.price.price_service }}
+                            – Papildomas mokestis: {{ item.price.price_additional }}
+                        {% else %}
+                            – Kainos nerasta
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            <a href="{% url 'excel_customers' customer.customers_group.id %}" class="btn btn-primary my-3">Atgal į
+                klientus</a>
+
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>Laikotarpis</th>
+                    <th>NUO</th>
+                    <th>IKI</th>
+                    <th>kWh</th>
+                    <th>kWh kaina</th>
+                    <th>Paslaugos</th>
+                    <th>Papildoma</th>
+                    <th>Viso</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>{{ order.period }}</td>
+                        <td>{{ order.previous }}</td>
+                        <td>{{ order.new }}</td>
+                        <td>{{ order.kwh_used }}</td>
+                        <td>{{ order.kwh_price|floatformat:4 }} €</td>
+                        <td>{{ order.price_service|floatformat:2 }} €</td>
+                        <td>{{ order.price_additional|floatformat:2 }} €</td>
+                        <td>{{ order.total_price|floatformat:2 }} €</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>Įmokų suma</th>
+                    <th>Sąskaitų suma</th>
+                    <th>Mokėti</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>{{ payments_sum|floatformat:2 }} €</td>
+                    <td>{{ all_total_price|floatformat:2 }} €</td>
+                    <td><strong>{{ finish_sum|floatformat:2 }} € </strong><small>(įskaičiuotas pradinis
+                        balansas {{ first_customer_balance|floatformat:2 }} €)</small></td>
+                </tr>
+                </tbody>
+            </table>
+        {% endif %}
+
+    </div>
+{% endblock %}

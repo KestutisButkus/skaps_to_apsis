@@ -1,0 +1,100 @@
+{% load custom_filters %}
+<div class="card shadow-sm rounded-3 mb-3 p-0 overflow-hidden" style="border: none">
+    <div class="card-header p-0">
+    <div class="d-flex">
+        <!-- Kairėje: vertikalus grįžimo mygtukas -->
+        <a href="{% url 'customers_group_list' %}"
+           class="btn btn-primary d-flex flex-column justify-content-center align-items-center rounded-0 border-0 px-3"
+           style="min-width: 80px;"
+           title="Grįžti į grupių sąrašą">
+            <i class="bi bi-chevron-left fs-5"></i>
+            <span class="small">Grupės</span>
+        </a>
+
+        <!-- Dešinėje: turinys -->
+        <div class="flex-grow-1">
+            <!-- Navigacija -->
+            <nav class="navbar navbar-expand-md px-2 py-0">
+                <div class="container-fluid px-0">
+                    <!-- Hamburger -->
+                    <button class="navbar-toggler mt-2 ms-auto" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#groupMenu"
+                            aria-controls="groupMenu" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <!-- Meniu -->
+                    <div class="collapse navbar-collapse mt-2" id="groupMenu">
+                        <div class="ms-auto d-flex gap-2 flex-column flex-md-row align-items-start align-items-md-center">
+                            <a class="btn btn-sm btn-secondary d-flex align-items-center"
+                               href="{% url 'prices_list' group.id %}">
+                                <i class="bi bi-currency-exchange me-1"></i> Kainos
+                            </a>
+                            {% if request.user.is_superuser %}
+                            <a class="btn btn-sm btn-secondary d-flex align-items-center"
+                               href="{% url 'period_list' %}" target="_blank"
+                               onclick="openOrderWindow(this.href); return false;">
+                                <i class="bi bi-calendar-range me-1"></i> Periodai
+                            </a>
+                            {% endif %}
+                            <a class="btn btn-sm btn-secondary d-flex align-items-center"
+                               href="{% url 'group_periods' group.id %}" target="_blank"
+                               onclick="openOrderWindow(this.href); return false;">
+                                <i class="bi bi-calendar-range me-1"></i> Grupės periodai
+                            </a>
+                            <a class="btn btn-sm btn-secondary d-flex align-items-center"
+                               href="{% url 'group_orders_list_empty' group.id %}" target="_blank"
+                               onclick="openOrderWindow(this.href); return false;">
+                                <i class="bi bi-receipt me-1"></i> Sąskaitos
+                            </a>
+                            <a class="btn btn-sm btn-secondary d-flex align-items-center"
+                               href="{% url 'bank_account_list' group.id %}">
+                                <i class="bi bi-bank me-1"></i> Banko sąskaitos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Grupės pavadinimas -->
+            <div class="fs-4 fw-bold m-0 px-5 py-3">{{ group.customers_group_name }}</div>
+        </div>
+    </div>
+</div>
+
+    <!-- Grupės informacija -->
+    <div class="row g-2">
+        <div class="col-12 col-md-6 m-0 p-4">
+            <p class="mb-0"><strong>Skaitiklio ID:</strong> {{ group.customers_group_kwh_meter_id }}</p>
+            <p class="mb-0"><strong>Tipas:</strong> {{ group.customers_group_meter_type }}</p>
+            {% if group_data %}
+                <p class="mb-0"><strong>Ankstesni duomenys:</strong> {{ group_data.customers_group_previous_kwh_data }}
+                </p>
+                <p class="mb-0"><strong>Nauji duomenys:</strong> {{ group_data.customers_group_new_kwh_data }}</p>
+            {% else %}
+                <p class="mb-0 text-muted"><strong>Skaitiklio rodmuo:</strong> Duomenų nėra.</p>
+            {% endif %}
+            <p class="mb-0"><strong>Sukurta:</strong> {{ group.created_at|date:"Y-m-d H:i" }}</p>
+        </div>
+        <div class="col-12 col-md-6 border-start d-flex flex-column justify-content-center">
+            <p class="mb-2 px-3"><strong>Balansas:</strong>
+                {% if group.customers_group_balance > 0 %}
+                    <span class="badge bg-danger mx-4 fs-6">-{{ group.customers_group_balance|floatformat:2 }} € (Skola)</span>
+                {% elif group.customers_group_balance < 0 %}
+                    <span class="badge bg-success fs-6">{{ group.customers_group_balance|abs|floatformat:2 }} € (Permoka)</span>
+                {% else %}
+                    <span class="badge bg-secondary fs-6">{{ group.customers_group_balance|floatformat:2 }} €</span>
+                {% endif %}
+            </p>
+            <div class="d-flex flex-wrap gap-2 px-3 my-2">
+                <a href="{% url 'add_group_data' group.id %}"
+                   class="btn btn-secondary btn-sm flex-grow-1 flex-md-auto">Pridėti duomenis</a>
+                <a href="{% url 'group_edit' group.id %}"
+                   class="btn btn-secondary btn-sm flex-grow-1 flex-md-auto">Redaguoti</a>
+                <a href="{% url 'group_delete' group.id %}"
+                   class="btn btn-danger btn-sm flex-grow-1 flex-md-auto">Ištrinti</a>
+            </div>
+        </div>
+    </div>
+
+</div>

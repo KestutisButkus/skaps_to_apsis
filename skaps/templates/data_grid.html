@@ -1,0 +1,174 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sąskaitų tinklelis | Bendrijų ir paslaugų apskaita</title>
+
+    <link id="themeStylesheet" rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/cerulean/bootstrap.min.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@300;400;700&display=swap"
+          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Roboto Condensed', sans-serif !important;
+        }
+
+        /* Specifiniai stiliai jūsų tinkleliui */
+        .s {
+            font-size: 10px;
+        }
+
+        .m {
+            font-size: 13px;
+        }
+
+        .l {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+    </style>
+</head>
+
+<body class="bg-secondary">
+<div class="container my-4 p-0 shadow rounded overflow-hidden">
+
+    <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom bg-light">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center justify-content-center rounded-2 bg-primary text-white"
+                 style="width:34px;height:34px">
+                <i class="bi bi-table"></i>
+            </div>
+            <div>
+                <div class="l text-uppercase" style="letter-spacing:.05em">Sąskaitų tinklelis</div>
+                <div class="s opacity-75">Bendrijų paslaugų ir skaitiklių apskaita</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge rounded-pill bg-white text-dark border px-3 py-2 fw-normal">
+                Įrašų: {{ orders|length }}
+            </span>
+            <a href="{% url 'customers_group_list' %}" class="btn btn-outline-secondary btn-sm" title="Objektų grupės">
+                <i class="bi bi-buildings me-1"></i> Grupės
+            </a>
+            <a href="{% url 'index' %}" class="btn btn-primary btn-sm" title="Pagrindinis">
+                <i class="bi bi-house me-1"></i> Pradžia
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-light px-4 py-3 border-bottom">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="s text-uppercase fw-bold mb-1">Ieškoti kliento</label>
+                <input type="text" name="search" class="form-control form-control-sm m" placeholder="Vardas..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="s text-uppercase fw-bold mb-1">Periodas</label>
+                <select name="period" class="form-select form-select-sm m">
+                    <option value="">Visi periodai</option>
+                    {% for p in periods %}
+                        <option value="{{ p.id }}"
+                                {% if request.GET.period == p.id|stringformat:"s" %}selected{% endif %}>
+                            {{ p.year }} m. {{ p.month }} mėn.
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="s text-uppercase fw-bold mb-1">Grupė</label>
+                <select name="group" class="form-select form-select-sm m">
+                    <option value="">Visos grupės</option>
+                    {% for g in groups %}
+                        <option value="{{ g.id }}"
+                                {% if request.GET.group == g.id|stringformat:"s" %}selected{% endif %}>
+                            {{ g.customers_group_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-dark btn-sm m flex-grow-1">Filtruoti</button>
+                <a href="{% url 'order_grid' %}" class="btn btn-outline-secondary btn-sm m"><i
+                        class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="bg-light">
+            <tr>
+                <th class="ps-4 m">Vartotojas / Grupė</th>
+                <th class="text-end m">Nuo - Iki</th>
+                <th class="text-end m">kWh</th>
+                <th class="text-end m">€/kWh</th>
+                <th class="text-end m">Suma</th>
+                <th class="text-end m">Paslaugos</th>
+                <th class="text-end m">Balansas</th>
+                <th class="text-end m">Mokėti</th>
+                <th class="text-center m">Sąskaita</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+                {% ifchanged order.period %}
+                    <tr class="bg-body-secondary">
+                        <td colspan="10" class="m fw-bold text-uppercase ps-4 p-2">
+                            <i class="bi bi-calendar3 me-2"></i>{{ order.period.year }} m. {{ order.period.month }}
+                            mėn.
+                        </td>
+                    </tr>
+                {% endifchanged %}
+                <tr class="s">
+                    <td class="ps-4">
+                        {% if order.customer_name_snapshot %}
+                            <span>{{ order.customer_name_snapshot }}</span>
+                        {% else %}
+                            <span class="text-muted"><i
+                                    class="bi bi-people-fill me-1"></i>{{ order.group_name_snapshot }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">{{ order.previous_kwh_data }} - {{ order.new_kwh_data }}</td>
+                    <td class="text-end fw-bold">{{ order.kwh_difference }}</td>
+                    <td class="text-end">{{ order.kwh_price|floatformat:4 }}</td>
+                    <td class="text-end">{{ order.total_kwh_price|floatformat:2 }} €</td>
+                    <td class="text-end">{{ order.price_service|add_dec:order.price_additional|floatformat:2 }} €</td>
+                    <td class="text-end {% if order.balance|default:0 < 0 %}text-danger{% else %}text-success{% endif %}">
+                        {{ order.balance|default:0|floatformat:2 }} €
+                    </td>
+                    <td class="text-end fw-bold">{{ order.pay|default:0|floatformat:2 }} €</td>
+                    <td class="text-center">{{ order.invoice_number|default:"-" }}</td>
+                    <td class="text-center align-middle p-0 pe-2">
+                        <a href="{% url 'redaguoti' order.id %}"><i class="bi bi-pencil-square"></i></a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const savedTheme = localStorage.getItem('selectedTheme') || 'cerulean';
+        const bootswatchBase = "https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist";
+        const bootstrapBase = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css";
+
+        const link = document.getElementById('themeStylesheet');
+        if (link) {
+            link.href = (savedTheme === 'default') ? bootstrapBase : `${bootswatchBase}/${savedTheme}/bootstrap.min.css`;
+        }
+    })();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Kliento sąskaitos{% endblock %}
+
+{% block content %}
+    <div class="text-end my-3">
+        <a href="{% url 'customer_view' customer_id=customer.id %}"
+           class="btn btn-secondary">← Grįžti</a>
+    </div>
+    <div id="customer-orders-table" class="card shadow-sm mt-3">
+        <div class="card-header">
+            <strong>Kliento: {{ customer.customer_name }} sąskaitų istorija</strong>
+        </div>
+        {% if customer_orders %}
+            <table class="table table-sm table-striped mb-0 table-small">
+                <thead class="table-light sticky-header">
+                <tr>
+                    <th>Data</th>
+                    <th>Periodas</th>
+                    <th>KWh</th>
+                    <th>Suma</th>
+                    <th>Mokėti</th>
+                    <th class="text-end">Veiksmas</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for order in customer_orders %}
+                    <tr>
+                        <td>{{ order.created_at|date:"Y-m-d" }}</td>
+                        <td>{{ order.period }}</td>
+                        <td>{{ order.kwh_difference }} kWh</td>
+                        <td>{{ order.total_price|floatformat:2 }} €</td>
+                        <td>{{ order.pay|floatformat:2 }} €</td>
+                        <td class="text-end">
+                            <a href="{% url 'order_view' order.id %}"
+                               class="btn btn-dark btn-sm-custom"
+                               onclick="openOrderWindow(this.href); return false;">Peržiūrėti</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Puslapiavimas po lentele -->
+            <nav class="mt-2">
+                <ul class="pagination pagination-sm justify-content-center mb-2">
+                    {% if customer_orders.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?page_orders={{ customer_orders.previous_page_number }}#customer-orders-table">Ankstesnis</a>
+                        </li>
+                    {% endif %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Puslapis {{ customer_orders.number }} iš {{ customer_orders.paginator.num_pages }}</span>
+                    </li>
+                    {% if customer_orders.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?page_orders={{ customer_orders.next_page_number }}#customer-orders-table">Kitas</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% else %}
+            <div class="text-muted small p-2">Sąskaitų nėra.</div>
+        {% endif %}
+    </div>
+{% endblock %}

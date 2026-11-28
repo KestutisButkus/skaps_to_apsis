@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+{% load custom_filters %}
+
+{% block title %}
+Pridėti duomenis visiems grupės klientams
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3 class="text-secondary mb-4">Grupė: <strong>{{ group.customers_group_name }}</strong></h3>
+    <div class="d-flex justify-content-end mb-2">
+        <a href="{% url 'add_period' %}"
+           target="_blank"
+           onclick="openOrderWindow(this.href); return false;"
+           class="btn btn-sm btn-warning mb-4">
+            Sukurti naują periodą
+        </a>
+    </div>
+
+    {% if years %}
+    <!-- Metų pasirinkimas -->
+    <h5 class="mb-3">Pasirinkite periodo metus:</h5>
+    <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+        {% for year in years %}
+        <a href="?year={{ year }}" class="btn btn-primary my-2 w-100">{{ year }}</a>
+        {% endfor %}
+        <a href="{% url 'customers_list' group.id %}" class="btn btn-secondary mt-4">Atšaukti</a>
+    </div>
+
+    {% elif months %}
+    <!-- Mėnesių pasirinkimas -->
+    <h5 class="mb-3">Metai: <strong>{{ selected_year }}</strong>. Pasirinkite mėnesį:</h5>
+    <div class="d-flex flex-column align-items-center mx-auto" style="max-width: 300px;">
+        <a href="{% url 'add_all_customers_data' group.id %}" class="btn btn-secondary mb-2">Grįžti į metų
+            pasirinkimą</a>
+        {% for month in months %}
+        <a href="?year={{ selected_year }}&month={{ month }}"
+           class="btn btn-primary my-2 w-100">{{ month }}</a>
+        {% endfor %}
+    </div>
+
+    {% elif period %}
+    <!-- Duomenų įvedimo forma -->
+    <div class="alert alert-info mb-3 py-3 d-flex justify-content-between align-items-center"
+         style="max-width: 500px; font-size: 0.75rem;">
+        <div>
+            <h6 class="mb-0">Pasirinktas periodas: <strong>{{ period.year }}-{{ period.month }}</strong></h6>
+        </div>
+        <a href="{% url 'add_all_customers_data' group.id %}" class="btn btn-sm btn-info">Keisti periodą</a>
+    </div>
+
+    {% if prices %}
+    <div class="card border-primary shadow-sm rounded-3 mb-4" style="max-width: 500px; font-size: 0.75rem;">
+        <div class="card-header bg-primary text-white py-2 px-3"><strong>Periodo kainos</strong></div>
+        <div class="card-body py-2 px-3">
+            <div class="row mb-1">
+                <div class="col-6">Kaina už kWh:</div>
+                <div class="col-6 text-end"><strong>{{ prices.kwh_price }} €</strong></div>
+            </div>
+            <div class="row mb-1">
+                <div class="col-6">Paslaugų kaina / klientui:</div>
+                <div class="col-6 text-end">
+                    <strong>{{ prices.price_service|div:group.customers.count|floatformat:2 }} €</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    <hr>
+    <form method="post" action="?year={{ period.year }}&month={{ period.month }}">
+        {% csrf_token %}
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for data in customers_with_data %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">{{ data.customer.customer_name }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 d-flex justify-content-between align-items-center gap-2">
+                            {% if data.old_kwh %}
+                            <label class="form-label mb-0" style="white-space: nowrap;">
+                                Pradiniai rodmenys (kWh):
+                            </label>
+                            <span class="form-control-plaintext text-end"
+                                  style="max-width: 150px;">
+                                                    {{ data.old_kwh }} kWh
+                                                </span>
+                            {% else %}
+                            <label for="old_kwh_{{ data.customer.id }}" class="form-label mb-0"
+                                   style="white-space: nowrap;">
+                                Pradiniai rodmenys (kWh):
+                            </label>
+                            <input type="number"
+                                   name="old_kwh_{{ data.customer.id }}"
+                                   id="old_kwh_{{ data.customer.id }}"
+                                   class="form-control form-control-sm text-end"
+                                   style="max-width: 150px;"
+                                   required>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center gap-2">
+                            <label for="new_kwh_{{ data.customer.id }}" class="form-label mb-0"
+                                   style="white-space: nowrap;">Nauji rodmenys (kWh):</label>
+                            <input type="number" name="new_kwh_{{ data.customer.id }}"
+                                   id="new_kwh_{{ data.customer.id }}"
+                                   class="form-control form-control-sm text-end"
+                                   style="max-width: 150px;" value="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-warning">Šioje grupėje dar nėra pridėtų klientų.</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="d-flex gap-2 my-3">
+            {% if customers_with_data %}
+            <button type="submit" name="action" value="preview" class="btn btn-sm btn-primary">Peržiūrėti
+            </button>
+            {% endif %}
+            <a href="{% url 'customers_list' group.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+        </div>
+        <hr>
+    </form>
+
+    {% else %}
+    <div class="alert alert-warning" style="max-width: 500px;">
+        Šiam periodui <strong>nėra nustatytų kainų</strong>.
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{% url 'prices_create' group.id %}?year={{ period.year }}&month={{ period.month }}"
+               class="btn btn-sm btn-warning">Pridėti kainas</a>
+            <a href="{% url 'customers_list' group.id %}" class="btn btn-sm btn-secondary">Atšaukti</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="alert alert-info">Periodų nerasta. <a
+            href="{% url 'add_period' %}?group_id={{ group.id }}&next_all=true">Galite pridėti naują periodą</a>.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

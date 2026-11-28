@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="container">
+        <h4 class="mb-4">Vartotojo profilis</h4>
+        <div class="card shadow p-2">
+            <div class="card-body d-flex justify-content-between align-items-center mb-3 fs-4">
+                <h4 class="card-title mb-0 d-flex align-items-center">
+                    <i class="bi bi-person-circle me-2"></i> {{ user_obj.username }}
+                </h4>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-light d-flex align-items-center">
+                        <i class="bi bi-power text-warning me-2"></i> Atsijungti
+                    </button>
+                </form>
+            </div>
+
+            <div class="card-text mx-3">
+                <div>
+                    {% if not is_group_user %}
+                        <strong>Objektų grupės:</strong>
+                        {% if groups %}
+                            {% for group in groups %}
+                                <div class="btn btn-sm btn-outline-secondary me-1">
+                                    {{ group.customers_group_name }}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <strong>Nėra sukurtų grupių.</strong>
+                        {% endif %}
+                        <br>
+                    {% endif %}
+
+                    {% if is_group_user %}
+                        {% if customer %}
+                            <strong>Objektas:</strong> {{ customer.customer_name }}
+                        {% else %}
+                            <strong>Nėra priskirto objekto.</strong>
+                        {% endif %}
+                    {% endif %}
+
+                </div>
+            <p><strong>El. paštas:</strong> {{ user_obj.email|default:"Nenurodytas" }}<br>
+                    <strong>Prisijungimo vardas:</strong> {{ user_obj.username }}</p>
+
+                <a href="{% url 'password_change' %}"
+                   class="btn btn-sm btn-warning d-flex align-items-center w-100 mt-2">
+                    <i class="bi bi-key me-2"></i> Keisti slaptažodį
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

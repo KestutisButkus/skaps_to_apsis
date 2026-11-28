@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Neteisinga nuoroda{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center mt-5">
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 420px;">
+        <h3 class="text-center mb-4">Nepavyko aktyvuoti</h3>
+        <p class="text-center text-danger">
+            Aktyvacijos nuoroda neteisinga arba jau pasibaigė jos galiojimo laikas.
+        </p>
+        <div class="text-center">
+            <a href="{% url 'register' %}" class="btn btn-secondary">Registruotis iš naujo</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
