@@ -15,6 +15,7 @@ nohup.out
 !package.json
 !package-lock.json
 *.sql
+my_utils/
 
 # Django & local settings
 local_settings.py
