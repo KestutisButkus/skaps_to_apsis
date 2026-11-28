@@ -10,10 +10,10 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
 
-    <!-- Dinaminis Bootstrap/Bootswatch (kraunama pagal localStorage arba default cerulean) -->
+    <!-- Dinaminis Bootstrap/Bootswatch (kraunama pagal localStorage arba default spacelab) -->
     {% comment %}Pradinis href pagal saved_theme{% endcomment %}
     <link id="themeStylesheet" rel="stylesheet"
-          href="{% if saved_theme %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/{{ saved_theme }}/bootstrap.min.css{% else %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/cerulean/bootstrap.min.css{% endif %}">
+          href="{% if saved_theme %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/{{ saved_theme }}/bootstrap.min.css{% else %}https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist/spacelab/bootstrap.min.css{% endif %}">
 
     <!-- Tavo globalus stilius -->
     <link rel="stylesheet" href="{% static 'skaps/css/style.css' %}">
@@ -136,7 +136,7 @@
             }
 
             // --------- Tema pasirinkimas ----------
-            const defaultTheme = 'cerulean';
+            const defaultTheme = 'spacelab';
             const baseBootstrapHref = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css";
             const bootswatchBase = "https://cdn.jsdelivr.net/npm/bootswatch@5.3.0/dist";
             const savedTheme = localStorage.getItem('selectedTheme') || defaultTheme;

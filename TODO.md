@@ -13,8 +13,8 @@
   - [x] Perkelti `Payments` balanso atnaujinimo logiką į modelio `save()` ir `delete()` metodus (arba servisą), kad trinant mokėjimą balansas automatiškai grįžtų į ankstesnę būseną.
 - [x] **1.3. Sąskaitos istorinio balanso fiksavimas**
   - [x] Faile `skaps/services.py` (`process_order_creation`) užpildyti `order.balance` realia balanso reikšme prieš pridedant naują sąskaitos sumą (vietoje `balance=None`).
-- [ ] **1.4. Numatytosios Bootstrap temos atnaujinimas**
-  - [ ] Faile `base.html` pakeisti numatytąją Bootswatch temą iš `cerulean` į `Spacelab`.
+- [x] **1.4. Numatytosios Bootstrap temos atnaujinimas**
+  - [x] Faile `base.html` pakeisti numatytąją Bootswatch temą iš `cerulean` į `Spacelab`.
 
 ---
 

@@ -57,6 +57,8 @@ D:\SkapsAI/
     │
     ├── templatetags/         # Šablonų filtrai (custom_filters.py)
     │
+    ├── tests/                # Automatiniai testai (test_balance_and_financials.py, test_theme.py)
+    │
     ├── templates/            # Pagrindiniai HTML šablonai
     │   ├── base.html         # Bazinė struktūra su navigacija, temų parinkikliu ir PWA
     │   ├── index.html        # Pradinis skydelis
@@ -112,7 +114,7 @@ Aplikacijoje aprašyti 38 maršrutai, suskirstyti į logines grupes:
 
 ## 4. Šablonų architektūra
 
-- **`base.html`:** Šakninis karkasas. Naudoja CDN Bootswatch temą (`cerulean` pagal nutylėjimą), Bootstrap 5.3 ir Bootstrap Icons. Užtikrina pranešimų (`messages`) atvaizdavimą, navigacijos meniu bei PWA palaikymą.
+- **`base.html`:** Šakninis karkasas. Naudoja CDN Bootswatch temą (`spacelab` pagal nutylėjimą), Bootstrap 5.3 ir Bootstrap Icons. Užtikrina pranešimų (`messages`) atvaizdavimą, navigacijos meniu bei PWA palaikymą.
 - **`sub_templates/` (Moduliniai daliniai šablonai):**
   - Šablonai suprojektuoti kaip įtraukiami blokai (`{% include "sub_templates/..." %}`).
   - Pavyzdžiai: `customer_head.html`, `group_head.html`, `orders_list_c.html`, `payments_list_c.html`, `prices_form.html`, `order_all.html`.
@@ -131,6 +133,8 @@ Aplikacijoje aprašyti 38 maršrutai, suskirstyti į logines grupes:
 4. **[IŠSPRĘSTA] Sąskaitos istorinio balanso fiksavimas (`services.py`, `models.py`):**
    - `process_order_creation` dabar fiksuoja tikrąjį kliento balansą `order.balance` prieš pridedant naujos sąskaitos sumą. `Orders.save()` taip pat turi apsaugą, užpildančią `self.balance` iš esamo kliento/grupės balanso, jei laukas nebuvo perduotas.
 5. **Automatinių testų bazė (`skaps/tests/`):**
-   - Sukurtas testų modulis `skaps/tests/test_balance_and_financials.py`, testuojantis `ROUND_CEILING` apvalinimą, sąskaitų balanso fiksavimą, atnaujinimą bei mokėjimų gyvavimo ciklą ir balansų atstatymą.
-6. **Istoriniai pavadinimai ir temų nesuderinamumas:**
-   - Projekte vis dar naudojamas pradinis paketo pavadinimas `skaps`, statinių failų kelias `static/skaps/`, numatytoji Bootswatch tema `cerulean` (reikalaujama pereiti prie `flatly`).
+   - Sukurti testų moduliai `skaps/tests/test_balance_and_financials.py` (finansiniams skaičiavimams, balansų vientisumui) bei `skaps/tests/test_theme.py` (numatytosios `spacelab` temos konfigūracijai, atvaizdavimui ir konteksto procesoriams).
+6. **[IŠSPRĘSTA] Numatytosios Bootstrap temos atnaujinimas (1.4 punktas):**
+   - Numatytoji Bootswatch tema faile `base.html` (taip pat `order.html` ir `data_grid.html`) atnaujinta iš `cerulean` į `spacelab`. Padengta automatiniais testais `skaps/tests/test_theme.py`.
+7. **Istoriniai pavadinimai:**
+   - Projekte vis dar naudojamas pradinis paketo pavadinimas `skaps` bei statinių failų kelias `static/skaps/`.
