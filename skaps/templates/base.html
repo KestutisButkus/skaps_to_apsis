@@ -25,97 +25,121 @@
 <div id="layout-wrapper" class="d-flex flex-column min-vh-100">
     <div class="flex-grow-1">
         {% if messages %}
-            <div class="container mt-3">
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.level_tag }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
+        <div class="container mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.level_tag }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
+            {% endfor %}
+        </div>
         {% endif %}
         {% if not hide_navigation %}
-            <nav class="navbar border-0" style="border: none" data-bs-theme="auto">
-                <div class="container-fluid">
-                    {% if not is_group_user %}
-                        <a class="navbar-brand border-0 d-none d-md-block mx-3"
-                           style="font-weight: bold;"
-                           href="{% url 'index' %}">
-                            <span class="text-primary">Simple</span><span class="text-warning">Code</span>
-                        </a>
+        <nav class="navbar border-0" style="border: none" data-bs-theme="auto">
+            <div class="container-fluid">
+                {% if not is_group_user %}
+                <a class="navbar-brand border-0 d-none d-md-block mx-3"
+                   style="font-weight: bold;"
+                   href="{% url 'index' %}">
+                    <svg width="320" height="32" viewBox="0 0 320 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+                        <!-- Ikona -->
+                        <path
+                                d="M18 54L42 10H68L42 54H18Z"
+                                fill="#0F8A83"/>
+
+                        <path
+                                d="M50 54L66 24L82 54H50Z"
+                                fill="#8ED9D0"/>
+
+                        <!-- Pavadinimas -->
+                        <text
+                                x="95"
+                                y="48"
+                                font-family="Inter, Segoe UI, Arial, sans-serif"
+                                font-size="48"
+                                font-weight="700"
+                                fill="#0F676A">
+                            ApsSis
+                        </text>
+
+                    </svg>
+
+
+                </a>
+                {% endif %}
+
+                <div class="d-flex gap-2 align-items-center ms-auto">
+                    {% if user.is_authenticated %}
+                    <div class="dropdown">
+                        <button class="dropdown-toggle btn-sm d-flex align-items-center bg-transparent border-0 text-decoration-none text-muted"
+                                type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person me-2" style="font-size: 1.5rem;"></i>
+                            <span class="small">{{ user.username }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center"
+                                   href="{% url 'user_profile' %}">
+                                    <i class="bi bi-person-circle me-2"></i> Mano profilis
+                                </a>
+                            </li>
+                            <li>
+                                <form method="post" action="{% url 'logout' %}" class="d-inline w-100">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item d-flex align-items-center w-100">
+                                        <i class="bi bi-power text-danger me-2"></i> Atsijungti
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+
+                    {% if is_group_user %}
+                    <a class="btn btn-primary btn-sm"
+                       href="{% url 'customer_view' customer_id=user.customer_user.id %}">Mano paskyra</a>
+                    {% else %}
+                    <a class="btn btn-sm btn-primary mx-2 px-3 btn-pulse"
+                       href="{% url 'customers_group_list' %}">Objektų grupės</a>
                     {% endif %}
 
-                    <div class="d-flex gap-2 align-items-center ms-auto">
-                        {% if user.is_authenticated %}
-                            <div class="dropdown">
-                                <button class="dropdown-toggle btn-sm d-flex align-items-center bg-transparent border-0 text-decoration-none text-muted"
-                                        type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="bi bi-person me-2" style="font-size: 1.5rem;"></i>
-                                    <span class="small">{{ user.username }}</span>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                                    <li>
-                                        <a class="dropdown-item d-flex align-items-center"
-                                           href="{% url 'user_profile' %}">
-                                            <i class="bi bi-person-circle me-2"></i> Mano profilis
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <form method="post" action="{% url 'logout' %}" class="d-inline w-100">
-                                            {% csrf_token %}
-                                            <button type="submit" class="dropdown-item d-flex align-items-center w-100">
-                                                <i class="bi bi-power text-danger me-2"></i> Atsijungti
-                                            </button>
-                                        </form>
-                                    </li>
-                                </ul>
-                            </div>
+                    {% if is_superuser %}
+                    <a href="{% url 'admin:index' %}"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="bottom"
+                       title="Administravimas">
+                        <i class="bi bi-person-gear fs-5 mx-2"></i>
+                    </a>
+                    <a href="{% url 'order_grid' %}"
+                       class="btn btn-dark btn-sm"
+                       onclick="openOrderWindow(this.href); return false;">Sąskaitų tinklelis</a>
+                    <a class="btn btn-sm btn-dark mx-2" href="{% url 'excel_groups' %}">Excel eksportas</a>
+                    {% endif %}
 
-                            {% if is_group_user %}
-                                <a class="btn btn-primary btn-sm"
-                                   href="{% url 'customer_view' customer_id=user.customer_user.id %}">Mano paskyra</a>
-                            {% else %}
-                                <a class="btn btn-sm btn-primary mx-2 px-3 btn-pulse"
-                                   href="{% url 'customers_group_list' %}">Objektų grupės</a>
-                            {% endif %}
+                    {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary px-3">Prisijungti</a>
+                    <a href="{% url 'register' %}" class="btn btn-sm btn-outline-success px-3">Registruotis</a>
+                    {% endif %}
 
-                            {% if is_superuser %}
-                                <a href="{% url 'admin:index' %}"
-                                   data-bs-toggle="tooltip"
-                                   data-bs-placement="bottom"
-                                   title="Administravimas">
-                                    <i class="bi bi-person-gear fs-5 mx-2"></i>
-                                </a>
-                                <a href="{% url 'order_grid' %}"
-                                   class="btn btn-dark btn-sm"
-                                   onclick="openOrderWindow(this.href); return false;">Sąskaitų tinklelis</a>
-                                <a class="btn btn-sm btn-dark mx-2" href="{% url 'excel_groups' %}">Excel eksportas</a>
-                            {% endif %}
-
-                        {% else %}
-                            <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary px-3">Prisijungti</a>
-                            <a href="{% url 'register' %}" class="btn btn-sm btn-outline-success px-3">Registruotis</a>
-                        {% endif %}
-
-                        <!-- Tema pasirinkimas -->
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-secondary px-2 dropdown-toggle" type="button"
-                                    id="themeDropdown"
-                                    data-bs-toggle="dropdown" aria-expanded="false">
-                                {{ theme|title }}
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="themeDropdown">
-                                {% for theme in themes %}
-                                    <li>
-                                        <a class="dropdown-item" href="#"
-                                           onclick="changeTheme('{{ theme }}')">{{ theme|title }}</a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
+                    <!-- Tema pasirinkimas -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary px-2 dropdown-toggle" type="button"
+                                id="themeDropdown"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ theme|title }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="themeDropdown">
+                            {% for theme in themes %}
+                            <li>
+                                <a class="dropdown-item" href="#"
+                                   onclick="changeTheme('{{ theme }}')">{{ theme|title }}</a>
+                            </li>
+                            {% endfor %}
+                        </ul>
                     </div>
                 </div>
-            </nav>
+            </div>
+        </nav>
         {% endif %}
 
         <div class="container mt-3">

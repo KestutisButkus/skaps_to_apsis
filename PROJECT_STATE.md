@@ -26,6 +26,7 @@ D:\SkapsAI/
 └── skaps/                    # Pagrindinė Django aplikacija
     ├── models.py             # ORM modeliai (Period, Customer, Orders, Payments ir kt.)
     ├── services.py           # Finansinių skaičiavimų ir sąskaitų kūrimo logika
+    ├── recalculation_service.py # Chronologinio kaskadinio perskaičiavimo variklis
     ├── forms.py              # Django formos su validacija ir stiliaus klasėmis
     ├── signals.py            # Signalai (snapshot'ai, vartotojo ištrynimas kartu su klientu)
     ├── apps.py               # Aplikacijos konfigūracija (SkapsConfig)
@@ -57,7 +58,7 @@ D:\SkapsAI/
     │
     ├── templatetags/         # Šablonų filtrai (custom_filters.py)
     │
-    ├── tests/                # Automatiniai testai (test_balance_and_financials.py, test_theme.py)
+    ├── tests/                # Automatiniai testai (test_balance_and_financials.py, test_theme.py, test_recalculation.py)
     │
     ├── templates/            # Pagrindiniai HTML šablonai
     │   ├── base.html         # Bazinė struktūra su navigacija, temų parinkikliu ir PWA
@@ -126,8 +127,8 @@ Aplikacijoje aprašyti 38 maršrutai, suskirstyti į logines grupes:
 
 1. **[IŠSPRĘSTA] Finansinių skaičiavimų neatitikimas (`customer_or_group_data_views.py`):**
    - Pašalinta standartinė `round(..., 2)` funkcija ir pakeista į `Decimal.quantize(Decimal("0.01"), rounding=ROUND_CEILING)`. Klientų skaičius ir kainų dalijimas suvienodintas naudojant griežtus `Decimal` tipus.
-2. **Kaskadinio chronologinio perskaičiavimo nebuvimas:**
-   - Jeigu administratorius pakoreguoja senesnio mėnesio kliento skaitiklio rodmenis arba sąskaitą, vėlesnių mėnesių `previous_kwh_data` bei galutiniai balansai automatiškai **nepersiskaičiuoja**. Būtina sukurti chronologinį kaskadinio perskaičiavimo servisą.
+2. **[IŠSPRĘSTA] Kaskadinio chronologinio perskaičiavimo servisas (`recalculation_service.py`, 2.1 punktas):**
+   - Sukurta funkcija `recalculate_customer_timeline(customer_id, from_period)`, kuri atlieka pilną atomišką kaskadinį perskaičiavimą: sinchronizuoja `CustomerData` rodmenis (`customer_previous_kwh_data` susiejamas su ankstesnio periodo `customer_new_kwh_data`), atnaujina vėlesnių periodų sąskaitų (`Orders`) rodmenis, perskaičiuoja sumas (`total_price`, `balance`, `pay`) naudojant `ROUND_CEILING` bei atnaujina bendrą kliento balansą (`customer_balance`). Sukurtas testų modulis `skaps/tests/test_recalculation.py`.
 3. **[IŠSPRĘSTA] Mokėjimų ir sąskaitų balansų vientisumas (`models.py`, `payment_views.py`, `admin.py`):**
    - Sukurti `Payments.save()` ir `Payments.delete()` metodai su atominiu `select_for_update()` ir `update_fields=['customer_balance']`. Pašalintas rankinis balanso atnaujinimas vaizde `payment_views.py`. Užtikrintas teisingas balanso perskaičiavimas keičiant mokėjimo sumą, trynimo metu bei keičiant gavėją (klientą ar grupę). `PaymentsAdmin` papildytas saugiu masiniu trynimu `delete_selected_custom`.
 4. **[IŠSPRĘSTA] Sąskaitos istorinio balanso fiksavimas (`services.py`, `models.py`):**

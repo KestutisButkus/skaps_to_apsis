@@ -2,6 +2,7 @@ from decimal import Decimal, ROUND_CEILING
 from typing import Optional, Dict, Any
 from django.db import transaction
 from skaps.models import Customer, CustomerData, CustomersGroup, CustomersGroupData, Orders, InvoiceSequence, Prices, Period
+from skaps.recalculation_service import recalculate_customer_timeline
 
 def calculate_order_financials(
     group: CustomersGroup,

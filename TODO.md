@@ -20,10 +20,10 @@
 
 ## 2 Etapas: Kaskadinio chronologinio perskaičiavimo variklis
 
-- [ ] **2.1. Chronologinio perskaičiavimo serviso sukūrimas (`recalculation_service.py`)**
-  - [ ] Sukurti funkciją `recalculate_customer_timeline(customer_id: uuid.UUID, from_period: Period) -> None`.
-  - [ ] Užtikrinti, kad pakeitus/ištrynus tam tikro mėnesio rodmenis, vėlesnių mėnesių `previous_kwh` būtų atnaujinami pagal faktinę seką.
-  - [ ] Atlikti sąskaitų sumų (`total_price`, `pay`) ir bendro kliento balanso perskaičiavimą.
+- [x] **2.1. Chronologinio perskaičiavimo serviso sukūrimas (`recalculation_service.py`)**
+  - [x] Sukurti funkciją `recalculate_customer_timeline(customer_id: uuid.UUID, from_period: Period) -> None`.
+  - [x] Užtikrinti, kad pakeitus/ištrynus tam tikro mėnesio rodmenis, vėlesnių mėnesių `previous_kwh` būtų atnaujinami pagal faktinę seką.
+  - [x] Atlikti sąskaitų sumų (`total_price`, `pay`) ir bendro kliento balanso perskaičiavimą.
 - [ ] **2.2. Grupės kaskadinis perskaičiavimas**
   - [ ] Sukurti funkciją `recalculate_group_timeline(group_id: uuid.UUID, from_period: Period) -> None`.
   - [ ] Užtikrinti kaskadinį grupės bendrojo skaitiklio rodmenų ir sąskaitų perskaičiavimą.
