@@ -139,3 +139,8 @@ Aplikacijoje aprašyti 38 maršrutai, suskirstyti į logines grupes:
    - Numatytoji Bootswatch tema faile `base.html` (taip pat `order.html` ir `data_grid.html`) atnaujinta iš `cerulean` į `spacelab`. Padengta automatiniais testais `skaps/tests/test_theme.py`.
 7. **Istoriniai pavadinimai:**
    - Projekte vis dar naudojamas pradinis paketo pavadinimas `skaps` bei statinių failų kelias `static/skaps/`.
+
+### 2.2 punktas
+- **Įgyvendinta** grupės kaskadinė perskaičiavimo funkcija `recalculate_group_timeline` (`skaps/recalculation_service_group.py`).
+- **Testai** `skaps/tests/test_group_recalculation.py` patikrina du periodų perskaičiavimą, `ROUND_CEILING` kainų skaičiavimą ir galutinį grupės balanso atnaujinimą.
+- `TODO.md` atnaujintas – punktas pažymėtas kaip įvykdytas.

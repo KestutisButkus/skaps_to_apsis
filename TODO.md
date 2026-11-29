@@ -24,9 +24,9 @@
   - [x] Sukurti funkciją `recalculate_customer_timeline(customer_id: uuid.UUID, from_period: Period) -> None`.
   - [x] Užtikrinti, kad pakeitus/ištrynus tam tikro mėnesio rodmenis, vėlesnių mėnesių `previous_kwh` būtų atnaujinami pagal faktinę seką.
   - [x] Atlikti sąskaitų sumų (`total_price`, `pay`) ir bendro kliento balanso perskaičiavimą.
-- [ ] **2.2. Grupės kaskadinis perskaičiavimas**
-  - [ ] Sukurti funkciją `recalculate_group_timeline(group_id: uuid.UUID, from_period: Period) -> None`.
-  - [ ] Užtikrinti kaskadinį grupės bendrojo skaitiklio rodmenų ir sąskaitų perskaičiavimą.
+- [x] **2.2. Grupės kaskadinis perskaičiavimas**
+  - [x] Sukurti funkciją `recalculate_group_timeline(group_id: uuid.UUID, from_period: Period) -> None`.
+  - [x] Užtikrinti kaskadinį grupės bendrojo skaitiklio rodmenų ir sąskaitų perskaičiavimą.
 - [ ] **2.3. Baziniai testai skaičiavimams ir kaskadiniam varikliui**
   - [ ] Sukurti `skaps/tests/test_services.py` ir padengti testais `calculate_order_financials` bei kaskadinį perskaičiavimą.
 
